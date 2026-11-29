@@ -1,0 +1,11 @@
+<ul class="ticker-list mono-xs" aria-live="polite">
+  {% for log in ticker_logs %}
+    <li class="ticker-item">
+      <span class="ticker-ts">[{{ log.created_at|date:"H:i:s" }}]</span>
+      <span>{{ log.reason|default:log.action }}</span>
+    </li>
+  {% empty %}
+    <li class="muted">No activity recorded yet.</li>
+  {% endfor %}
+</ul>
+

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Zone Roster · VolunteerConnect – Live Shift Planner{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Zone Lead Roster</h1>
+    <p class="page-sub">Confirmed volunteers scoped to your assigned zones.</p>
+  </div>
+</div>
+
+<div class="zone-chips">
+  {% for z in zones %}
+    <a href="?zone={{ z.pk }}" class="chip {% if selected_zone and selected_zone.pk == z.pk %}is-active{% endif %}">
+      <span class="chip-dot chip-dot--{{ z.color_token }}"></span>{{ z.name }}
+    </a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  {% if signups %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Volunteer</th>
+        <th>Shift</th>
+        <th>Status</th>
+        <th>Contact</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in signups %}
+      <tr x-data="{ showEmail: false }">
+        <td>
+          <div class="avatar-chip">
+            <span class="avatar-circle">{{ s.volunteer.profile.initials }}</span>
+            <strong>{{ s.volunteer.get_full_name|default:s.volunteer.username }}</strong>
+          </div>
+        </td>
+        <td>{{ s.shift.title }} <span class="mono-xs">({{ s.shift.start_at|date:"M j H:i" }})</span></td>
+        <td><span class="badge-confirmed">{{ s.get_status_display }}</span></td>
+        <td>
+          <button type="button" class="btn btn-ghost btn-sm" @click="showEmail = !showEmail" x-show="!showEmail">Contact</button>
+          <span x-show="showEmail" x-cloak class="mono-xs">{{ s.volunteer.email }}</span>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <h3>No confirmed volunteers in this zone yet</h3>
+    <p>Volunteers who claim published shifts in this zone will appear here.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+

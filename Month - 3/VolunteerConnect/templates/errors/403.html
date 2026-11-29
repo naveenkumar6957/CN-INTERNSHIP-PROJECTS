@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}403 Forbidden · VolunteerConnect – Live Shift Planner{% endblock %}
+{% block content %}
+<div class="error-state">
+  <span class="error-code mono">403</span>
+  <h1>Access restricted for {{ user_role_label }}</h1>
+  <p>Your current role does not have permission to open this view or perform this action.</p>
+  <a href="/" class="btn btn-primary">Return to your home view</a>
+</div>
+{% endblock %}
+

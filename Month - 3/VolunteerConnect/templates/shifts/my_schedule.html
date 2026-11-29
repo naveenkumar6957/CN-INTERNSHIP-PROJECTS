@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}My Schedule · VolunteerConnect – Live Shift Planner{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">My Schedule</h1>
+    <p class="page-sub">Your confirmed shifts across all events.</p>
+  </div>
+  <div class="toggle-group" role="group" aria-label="Schedule view mode">
+    <a href="?view=list" class="btn btn-sm {% if view_mode != 'week' %}btn-primary{% else %}btn-ghost{% endif %}">List</a>
+    <a href="?view=week" class="btn btn-sm {% if view_mode == 'week' %}btn-primary{% else %}btn-ghost{% endif %}">Week</a>
+  </div>
+</div>
+
+{% if view_mode == "week" %}
+<div class="week-grid">
+  {% for day in week_days %}
+  <div class="week-col">
+    <div class="week-col-head mono-xs">{{ day|date:"D M j" }}</div>
+    {% for s in signups %}
+      {% if s.shift.start_at|date:"Y-m-d" == day|date:"Y-m-d" %}
+        <div class="week-item zone-stripe--{{ s.shift.zone.color_token }}">
+          {% if s.pk in conflict_ids %}<span class="conflict-tri" title="Overlap conflict">⚠</span>{% endif %}
+          <a href="{% url 'shifts:shift_detail' s.shift.pk %}"><strong>{{ s.shift.title }}</strong></a>
+          <div class="mono-xs">{{ s.shift.start_at|date:"H:i" }}–{{ s.shift.end_at|date:"H:i" }}</div>
+        </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+  {% if signups %}
+  <div class="stack-3">
+    {% for s in signups %}
+    <div class="card schedule-row zone-stripe--{{ s.shift.zone.color_token }}" id="schedule-row-{{ s.pk }}">
+      <div>
+        <div class="shift-card-top">
+          <span class="zone-badge zone-badge--{{ s.shift.zone.color_token }}">{{ s.shift.zone.name }}</span>
+          {% if s.pk in conflict_ids %}<span class="conflict-tri">⚠ Conflict</span>{% endif %}
+          <span class="badge-confirmed">Confirmed</span>
+        </div>
+        <h3><a href="{% url 'shifts:shift_detail' s.shift.pk %}">{{ s.shift.title }}</a></h3>
+        <p class="mono-xs">{{ s.shift.start_at|date:"D M j · H:i" }}–{{ s.shift.end_at|date:"H:i" }} · {{ s.shift.event.title }}</p>
+      </div>
+      <div class="schedule-actions" x-data="{ confirmOpen: false }">
+        <button type="button" class="btn btn-ghost btn-sm" @click="confirmOpen = !confirmOpen">Withdraw</button>
+        <div x-show="confirmOpen" x-cloak class="confirm-popover">
+          <span>Release seat?</span>
+          <form method="post"
+                action="{% url 'shifts:withdraw_signup' s.pk %}"
+                hx-post="{% url 'shifts:withdraw_signup' s.pk %}"
+                hx-vals='{"source": "schedule"}'
+                hx-target="#schedule-row-{{ s.pk }}"
+                hx-swap="outerHTML">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger btn-sm">Confirm</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <h3>No upcoming shifts</h3>
+    <p>Browse open shifts to claim your first seat.</p>
+    <a href="{% url 'shifts:discover' %}" class="btn btn-primary">Discover shifts</a>
+  </div>
+  {% endif %}
+{% endif %}
+{% endblock %}
+

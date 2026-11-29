@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Organizer Dashboard · VolunteerConnect – Live Shift Planner{% endblock %}
+{% block content %}
+<div x-data="{ drawerOpen: false, drawerHtml: '' }">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Organizer Dashboard</h1>
+      <p class="page-sub">Manage shift capacity, monitor live fill rates, and post zone announcements.</p>
+    </div>
+    <div class="head-actions">
+      <button type="button"
+              class="btn btn-primary"
+              hx-get="{% url 'shifts:shift_new' %}"
+              hx-target="#drawer-slot"
+              @click="drawerOpen = true">
+        + Create shift
+      </button>
+      <a href="{% url 'shifts:audit_explorer' %}" class="btn btn-ghost">Audit log</a>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">Open shifts</span>
+      <strong class="kpi-value mono">{{ open_shifts }}</strong>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Fill rate</span>
+      <strong class="kpi-value mono">{{ fill_rate }}%</strong>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Conflicts caught</span>
+      <strong class="kpi-value mono">{{ conflicts_caught }}</strong>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Last update</span>
+      <strong class="kpi-value mono">{{ last_update|date:"H:i:s" }}</strong>
+    </div>
+  </div>
+
+  <div class="org-layout">
+    <section class="card">
+      <h2 class="section-title">Zone × Shift Heat Grid</h2>
+      {% if shifts %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Shift</th>
+            <th>Zone</th>
+            <th>Window</th>
+            <th>Capacity</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for shift in shifts %}
+          <tr>
+            <td><strong>{{ shift.title }}</strong></td>
+            <td><span class="zone-badge zone-badge--{{ shift.zone.color_token }}">{{ shift.zone.name }}</span></td>
+            <td class="mono-xs">{{ shift.start_at|date:"M j H:i" }}–{{ shift.end_at|date:"H:i" }}</td>
+            <td>{% include "partials/capacity_ring.html" with shift=shift %}</td>
+            <td><span class="status-chip status-chip--{{ shift.status }}">{{ shift.get_status_display }}</span></td>
+            <td>
+              <button type="button"
+                      class="btn btn-ghost btn-sm"
+                      hx-get="{% url 'shifts:shift_edit' shift.pk %}"
+                      hx-target="#drawer-slot"
+                      @click="drawerOpen = true">
+                Edit
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">
+        <h3>No shifts yet</h3>
+        <p>Create your first shift to start accepting volunteer signups.</p>
+      </div>
+      {% endif %}
+    </section>
+
+    <aside class="stack-4">
+      <div class="card">
+        <h2 class="section-title">Live Activity Ticker</h2>
+        <div id="activity-ticker"
+             hx-get="{% url 'shifts:partial_activity_ticker' %}"
+             hx-trigger="every 5s[!document.hidden]"
+             hx-swap="innerHTML"
+             aria-live="polite">
+          {% include "partials/activity_ticker.html" %}
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Post Announcement</h2>
+        <form method="post" action="{% url 'shifts:post_announcement' %}" class="stack-3">
+          {% csrf_token %}
+          <input type="text" name="title" class="input input-sm" placeholder="Headline" required />
+          <textarea name="body" class="input input-sm" rows="2" placeholder="Message for volunteers…" required></textarea>
+          <select name="zone_id" class="input input-sm">
+            {% for z in zones %}
+              <option value="{{ z.pk }}">{{ z.name }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-primary btn-sm">Publish</button>
+        </form>
+      </div>
+    </aside>
+  </div>
+
+  <div id="drawer-slot" x-show="drawerOpen" x-cloak></div>
+</div>
+{% endblock %}
+

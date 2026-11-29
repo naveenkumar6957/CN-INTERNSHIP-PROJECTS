@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Manage Roles · VolunteerConnect – Live Shift Planner{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Role Management</h1>
+    <p class="page-sub">Assign Volunteer, Organizer, Zone Lead, or Admin roles. All changes are audited.</p>
+  </div>
+</div>
+
+<div class="card">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>User</th>
+        <th>Current Role</th>
+        <th>Change Role</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in profiles %}
+      <tr>
+        <td>
+          <strong>{{ p.user.get_full_name|default:p.user.username }}</strong>
+          <span class="mono-xs">@{{ p.user.username }}</span>
+        </td>
+        <td><span class="role-chip role-chip--{{ p.role }}">{{ p.get_role_display }}</span></td>
+        <td>
+          <form method="post" action="{% url 'accounts:change_role' p.user.id %}" class="inline-form">
+            {% csrf_token %}
+            <select name="role" class="input input-sm" aria-label="Role for {{ p.user.username }}">
+              {% for val, label in roles %}
+                <option value="{{ val }}" {% if p.role == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary">Save</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+

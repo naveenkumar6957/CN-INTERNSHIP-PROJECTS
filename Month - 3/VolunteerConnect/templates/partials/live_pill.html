@@ -1,0 +1,10 @@
+<button type="button"
+        id="live-pill-btn"
+        class="live-pill"
+        aria-live="polite"
+        data-last-success="{{ last_success_iso|default:'' }}"
+        onclick="window.vcRefreshLive && window.vcRefreshLive(this)">
+  <span class="live-dot" aria-hidden="true"></span>
+  <span class="live-text" id="live-pill-text">● LIVE · Updated {{ seconds_ago|default:0 }}s ago</span>
+  <span class="live-refresh" aria-hidden="true">⟳</span>
+</button>

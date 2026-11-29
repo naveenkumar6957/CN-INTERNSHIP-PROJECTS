@@ -1,0 +1,72 @@
+<div id="signup-panel"
+     class="detail-sticky-card {% if action_result and not action_result.ok %}is-rejected{% endif %}"
+     x-data="{
+       claiming: false,
+       optimisticClaim() { this.claiming = true; }
+     }"
+     @htmx:after-request.window="claiming = false">
+  <div class="panel-head">
+    {% include "partials/capacity_ring.html" with shift=shift %}
+    <div>
+      <div class="mono-xs">Seats filled</div>
+      <strong class="panel-cap-num">{{ shift.confirmed_count }} of {{ shift.capacity }}</strong>
+    </div>
+  </div>
+
+  {% if action_result and not action_result.ok %}
+    <div class="alert alert-danger" role="alert">{{ action_result.message }}</div>
+  {% elif action_result and action_result.ok %}
+    <div class="alert alert-success" role="status">{{ action_result.message }}</div>
+  {% endif %}
+
+  {% if conflict %}
+    <div class="conflict-banner" role="alert">
+      <strong>⚠ Overlaps your {{ conflict.shift.start_at|date:"H:i" }}–{{ conflict.shift.end_at|date:"H:i" }} at {{ conflict.shift.zone.name }}</strong>
+      <div class="conflict-actions">
+        <a href="{% url 'shifts:my_schedule' %}" class="btn btn-sm btn-ghost">View schedule</a>
+        <a href="{% url 'shifts:discover' %}" class="btn btn-sm btn-ghost">Choose another</a>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if user_role == "volunteer" %}
+    {% if user_signup and user_signup.status == "confirmed" %}
+      <div class="confirmed-box">
+        <span>You have a confirmed seat.</span>
+        <form method="post"
+              action="{% url 'shifts:withdraw_signup' user_signup.pk %}"
+              hx-post="{% url 'shifts:withdraw_signup' user_signup.pk %}"
+              hx-target="#signup-panel"
+              hx-swap="outerHTML">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger btn-full" data-shortcut="w">Withdraw (W)</button>
+        </form>
+      </div>
+    {% elif shift.status != "published" %}
+      <button type="button" class="btn btn-disabled btn-full" disabled>Not accepting signups ({{ shift.get_status_display }})</button>
+    {% elif conflict %}
+      <button type="button" class="btn btn-disabled btn-full" disabled title="Resolves overlap conflict first">Claim seat (Conflict)</button>
+    {% elif shift.confirmed_count >= shift.capacity %}
+      <button type="button" class="btn btn-disabled btn-full" disabled>Shift Full</button>
+    {% else %}
+      <form method="post"
+            action="{% url 'shifts:claim_seat' shift.pk %}"
+            hx-post="{% url 'shifts:claim_seat' shift.pk %}"
+            hx-target="#signup-panel"
+            hx-swap="outerHTML"
+            @submit="optimisticClaim()">
+        {% csrf_token %}
+        <button type="submit"
+                class="btn btn-primary btn-full"
+                :class="{ 'is-optimistic': claiming }"
+                data-shortcut="s">
+          <span x-show="!claiming">Claim seat (S)</span>
+          <span x-show="claiming" x-cloak>Locking seat…</span>
+        </button>
+      </form>
+    {% endif %}
+  {% else %}
+    <p class="mono-xs">Signed in as {{ user_role_label }}. Volunteers claim seats here.</p>
+  {% endif %}
+</div>
+

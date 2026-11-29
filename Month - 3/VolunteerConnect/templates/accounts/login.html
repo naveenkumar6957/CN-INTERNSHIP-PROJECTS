@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Sign In · VolunteerConnect – Live Shift Planner{% endblock %}
+{% block content %}
+<div class="auth-split">
+  <section class="auth-hero">
+    <div class="auth-hero-badge">VolunteerConnect – Live Shift Planner</div>
+    <h1 class="auth-headline">Every seat. Every second. Accounted for.</h1>
+    <p class="auth-sub">Real-time shift coordination with conflict-safe signups, capacity locks, and a verifiable audit trail.</p>
+  </section>
+
+  <section class="auth-card-wrap">
+    <div class="auth-card">
+      <h2 class="auth-card-title">Sign in to your roster</h2>
+      {% if error %}
+        <div class="alert alert-danger" role="alert">{{ error }}</div>
+      {% endif %}
+      <form method="post" action="{% url 'accounts:login' %}" class="stack-4">
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}" />{% endif %}
+        <div class="field">
+          <label for="id_username" class="label">Username</label>
+          <input id="id_username" name="username" type="text" class="input" required autofocus autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="id_password" class="label">Password</label>
+          <input id="id_password" name="password" type="password" class="input" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Sign in</button>
+      </form>
+      <div class="auth-demo-hint">
+        <p class="mono-xs">Demo accounts (password: <code>demo-password-123</code>):</p>
+        <p class="mono-xs">vol1 · org1 · zlead1 · admin1</p>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+

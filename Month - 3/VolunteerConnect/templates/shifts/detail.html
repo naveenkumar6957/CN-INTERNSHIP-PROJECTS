@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ shift.title }} · VolunteerConnect – Live Shift Planner{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+  <a href="{% url 'shifts:discover' %}">← Back to Discover</a>
+</div>
+
+<div class="detail-layout">
+  <section class="detail-main stack-4">
+    <div class="card zone-stripe--{{ shift.zone.color_token }}">
+      <div class="shift-card-top">
+        <span class="zone-badge zone-badge--{{ shift.zone.color_token }}">{{ shift.zone.name }}</span>
+        <span class="status-chip status-chip--{{ shift.status }}">{{ shift.get_status_display }}</span>
+      </div>
+      <h1 class="detail-title">{{ shift.title }}</h1>
+      <p class="detail-event">{{ shift.event.title }} · {{ shift.event.location_text }}</p>
+      <p class="mono-sm">{{ shift.start_at|date:"l, M j · H:i" }} – {{ shift.end_at|date:"H:i" }}</p>
+      <p class="detail-desc">{{ shift.zone.description }}</p>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Confirmed Crew ({{ confirmed_signups|length }})</h2>
+      {% if confirmed_signups %}
+        <div class="avatar-row">
+          {% for s in confirmed_signups %}
+            <div class="avatar-chip" title="{{ s.volunteer.get_full_name|default:s.volunteer.username }}">
+              <span class="avatar-circle">{{ s.volunteer.profile.initials }}</span>
+              <span>{{ s.volunteer.first_name|default:s.volunteer.username }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">No volunteers signed up yet. Be the first to claim a seat.</p>
+      {% endif %}
+    </div>
+
+    {% if announcements %}
+    <div class="card">
+      <h2 class="section-title">Announcements</h2>
+      <ul class="ann-list">
+        {% for ann in announcements %}
+          <li><strong>{{ ann.title }}</strong> — {{ ann.body }} <span class="mono-xs">({{ ann.created_at|date:"M j H:i" }})</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </section>
+
+  <aside class="detail-aside">
+    {% include "partials/shift_signup_panel.html" %}
+  </aside>
+</div>
+{% endblock %}
+

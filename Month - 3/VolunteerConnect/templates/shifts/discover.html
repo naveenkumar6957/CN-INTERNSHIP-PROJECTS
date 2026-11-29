@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Discover Shifts · VolunteerConnect – Live Shift Planner{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Discover Shifts</h1>
+    <p class="page-sub">Live capacity across active events. Back-to-back shifts are welcome; overlaps are blocked.</p>
+  </div>
+</div>
+
+{% if announcements %}
+<div class="ann-strip">
+  {% for ann in announcements %}
+    <div class="ann-pill">
+      <strong>{{ ann.title }}:</strong> {{ ann.body }}
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<form method="get" action="{% url 'shifts:discover' %}" class="filter-bar">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search shifts, events, or zones…" class="input filter-search" aria-label="Search shifts" />
+  <div class="zone-chips" role="group" aria-label="Filter by zone">
+    <a href="{% url 'shifts:discover' %}" class="chip {% if not selected_zone %}is-active{% endif %}">All zones</a>
+    {% for z in zones %}
+      <a href="?zone={{ z.pk }}{% if q %}&q={{ q }}{% endif %}{% if only_avail %}&available=1{% endif %}"
+         class="chip {% if selected_zone == z.pk %}is-active{% endif %}">
+        <span class="chip-dot chip-dot--{{ z.color_token }}"></span>{{ z.name }}
+      </a>
+    {% endfor %}
+  </div>
+  <label class="check-pill">
+    <input type="checkbox" name="available" value="1" {% if only_avail %}checked{% endif %} onchange="this.form.submit()" />
+    <span>Only available</span>
+  </label>
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+</form>
+
+<div id="shift-board"
+     hx-get="{% url 'shifts:partial_shift_board' %}?{{ request.GET.urlencode }}"
+     hx-trigger="every 5s[!document.hidden]"
+     hx-swap="innerHTML">
+  {% include "partials/shift_board.html" %}
+</div>
+{% endblock %}
+

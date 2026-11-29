@@ -1,0 +1,39 @@
+{% if shifts %}
+  <div class="palette-group-label mono-xs">Shifts</div>
+  {% for s in shifts %}
+    <a href="{% url 'shifts:shift_detail' s.pk %}" class="palette-item">
+      <span>{{ s.title }}</span>
+      <span class="mono-xs">{{ s.zone.name }} · {{ s.confirmed_count }}/{{ s.capacity }}</span>
+    </a>
+  {% endfor %}
+{% endif %}
+
+{% if events %}
+  <div class="palette-group-label mono-xs">Events</div>
+  {% for ev in events %}
+    <a href="{% url 'shifts:discover' %}?q={{ ev.title|urlencode }}" class="palette-item">
+      <span>{{ ev.title }}</span>
+      <span class="mono-xs">{{ ev.location_text }}</span>
+    </a>
+  {% endfor %}
+{% endif %}
+
+{% if volunteers %}
+  <div class="palette-group-label mono-xs">Volunteers</div>
+  {% for v in volunteers %}
+    <a href="{% url 'shifts:roster' %}" class="palette-item">
+      <span>{{ v.get_full_name|default:v.username }}</span>
+      <span class="mono-xs">@{{ v.username }}</span>
+    </a>
+  {% endfor %}
+{% endif %}
+
+<div class="palette-group-label mono-xs">Quick actions</div>
+<a href="{% url 'shifts:discover' %}" class="palette-item">Discover shifts</a>
+{% if user_role == "organizer" or user_role == "admin" %}
+  <a href="{% url 'shifts:organizer_dashboard' %}" class="palette-item">Organizer Dashboard (Create shift)</a>
+{% endif %}
+{% if user_role == "zone_lead" or user_role == "organizer" or user_role == "admin" %}
+  <a href="{% url 'shifts:audit_explorer' %}" class="palette-item">Audit Explorer</a>
+{% endif %}
+

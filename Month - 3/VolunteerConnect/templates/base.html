@@ -1,0 +1,85 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}VolunteerConnect – Live Shift Planner{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/app.css' %}" />
+  <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+  <script src="https://unpkg.com/alpinejs@3.14.8/dist/cdn.min.js" defer></script>
+  <script src="{% static 'js/app.js' %}" defer></script>
+</head>
+<body data-role="{{ user_role|default:'volunteer' }}" class="vc-body">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div id="connection-banner" class="conn-banner hidden" role="status" aria-live="polite">
+    <span id="connection-banner-text">Showing last known data · Reconnecting…</span>
+    <button type="button" class="btn btn-sm" onclick="window.vcRefreshLive && window.vcRefreshLive()">Retry</button>
+  </div>
+
+  {% if request.user.is_authenticated %}
+  <header class="vc-header">
+    <div class="vc-header-inner">
+      <div class="vc-brand">
+        <a href="/" class="vc-brand-link">
+          <span class="vc-brand-mark" aria-hidden="true">VC</span>
+          <span class="vc-brand-title">VolunteerConnect – Live Shift Planner</span>
+        </a>
+        <span class="role-chip role-chip--{{ user_role }}">{{ user_role_label }}</span>
+      </div>
+
+      <nav class="vc-nav" aria-label="Primary">
+        {% if user_role == "volunteer" %}
+          <a href="{% url 'shifts:discover' %}" class="nav-link">Discover</a>
+          <a href="{% url 'shifts:my_schedule' %}" class="nav-link">My Schedule</a>
+        {% elif user_role == "organizer" %}
+          <a href="{% url 'shifts:organizer_dashboard' %}" class="nav-link">Dashboard</a>
+          <a href="{% url 'shifts:discover' %}" class="nav-link">Shifts</a>
+        {% elif user_role == "zone_lead" %}
+          <a href="{% url 'shifts:roster' %}" class="nav-link">Zone Roster</a>
+          <a href="{% url 'shifts:discover' %}" class="nav-link">My Zone Shifts</a>
+        {% elif user_role == "admin" %}
+          <a href="{% url 'shifts:audit_explorer' %}" class="nav-link">Audit Explorer</a>
+          <a href="{% url 'shifts:organizer_dashboard' %}" class="nav-link">Dashboard</a>
+          <a href="{% url 'accounts:manage_roles' %}" class="nav-link">Roles</a>
+        {% endif %}
+      </nav>
+
+      <div class="vc-header-actions">
+        <div id="live-pill-slot"
+             hx-get="{% url 'shifts:partial_live_pill' %}"
+             hx-trigger="load, every 5s[!document.hidden]"
+             hx-swap="innerHTML">
+          {% include "partials/live_pill.html" with seconds_ago=0 %}
+        </div>
+
+        <button type="button" class="btn btn-ghost btn-sm" @click="$dispatch('open-palette')" aria-label="Open command palette">
+          <kbd class="kbd">⌘K</kbd>
+        </button>
+
+        <form method="post" action="{% url 'accounts:logout' %}" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-ghost btn-sm">Sign out ({{ request.user.username }})</button>
+        </form>
+      </div>
+    </div>
+  </header>
+  {% endif %}
+
+  <main id="main-content" class="vc-main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  {% if request.user.is_authenticated %}
+    {% include "partials/command_palette.html" %}
+  {% endif %}
+</body>
+</html>
+

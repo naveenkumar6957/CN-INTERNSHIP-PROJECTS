@@ -1,0 +1,81 @@
+:root {
+  /* Core ink & surfaces */
+  --ink-900: #0A0E17;
+  --ink-600: #475467;
+  --surface-0: #FFFFFF;
+  --surface-1: #F7F8FA;
+  --surface-2: #EEF1F5;
+  --line: #D9DEE7;
+
+  /* Brand & semantic */
+  --brand-600: #0D9488;
+  --brand-500: #14B8A6;
+  --signal: #A3E635;
+  --danger: #E5484D;
+  --warn: #F5A524;
+  --info: #3B82F6;
+
+  /* Role accents */
+  --role-volunteer: #0D9488;
+  --role-organizer: #4F46E5;
+  --role-zone_lead: #D97706;
+  --role-admin: #E11D48;
+  --role-accent: var(--role-volunteer);
+
+  /* Zone colors */
+  --zone-teal: #0D9488;
+  --zone-indigo: #4F46E5;
+  --zone-amber: #D97706;
+  --zone-rose: #E11D48;
+  --zone-blue: #3B82F6;
+  --zone-lime: #65A30D;
+
+  /* Typography */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Spacing (4px grid) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+
+  /* Radii */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  /* Shadows (3 levels, no glows) */
+  --shadow-1: 0 1px 2px rgba(10, 14, 23, 0.06);
+  --shadow-2: 0 4px 12px rgba(10, 14, 23, 0.08);
+  --shadow-3: 0 12px 28px rgba(10, 14, 23, 0.14);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-mid: 220ms;
+  --dur-slow: 400ms;
+}
+
+body[data-role="volunteer"] { --role-accent: var(--role-volunteer); }
+body[data-role="organizer"] { --role-accent: var(--role-organizer); }
+body[data-role="zone_lead"] { --role-accent: var(--role-zone_lead); }
+body[data-role="admin"] { --role-accent: var(--role-admin); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+

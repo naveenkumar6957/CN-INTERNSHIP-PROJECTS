@@ -1,0 +1,47 @@
+{% if shifts %}
+<div class="shift-grid">
+  {% for shift in shifts %}
+  <article class="shift-card zone-stripe--{{ shift.zone.color_token }}">
+    <div class="shift-card-top">
+      <span class="zone-badge zone-badge--{{ shift.zone.color_token }}">{{ shift.zone.name }}</span>
+      <span class="status-chip status-chip--{{ shift.status }}">{{ shift.get_status_display }}</span>
+    </div>
+
+    <h3 class="shift-card-title">
+      <a href="{% url 'shifts:shift_detail' shift.pk %}" class="shift-card-link">{{ shift.title }}</a>
+    </h3>
+    <p class="shift-card-event">{{ shift.event.title }} · {{ shift.event.location_text }}</p>
+
+    <div class="shift-card-meta">
+      <time class="mono-xs">{{ shift.start_at|date:"D M j · H:i" }}–{{ shift.end_at|date:"H:i" }}</time>
+      {% include "partials/capacity_ring.html" with shift=shift %}
+    </div>
+
+    <div class="shift-card-actions">
+      {% if shift.pk in confirmed_ids %}
+        <span class="badge-confirmed">Confirmed</span>
+        <a href="{% url 'shifts:shift_detail' shift.pk %}" class="btn btn-ghost btn-sm">Details</a>
+      {% elif user_role == "volunteer" and shift.status == "published" and shift.confirmed_count < shift.capacity %}
+        <form method="post" action="{% url 'shifts:claim_seat' shift.pk %}" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-sm">Claim seat</button>
+        </form>
+        <a href="{% url 'shifts:shift_detail' shift.pk %}" class="btn btn-ghost btn-sm">Inspect</a>
+      {% else %}
+        <a href="{% url 'shifts:shift_detail' shift.pk %}" class="btn btn-ghost btn-sm btn-full">View shift</a>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <h3>No shifts match your filters</h3>
+  <p>Try clearing your search or browsing all zones.</p>
+  <div class="empty-actions">
+    <a href="{% url 'shifts:discover' %}" class="btn btn-primary">Clear filters</a>
+    <a href="{% url 'shifts:discover' %}" class="btn btn-ghost">Browse all zones</a>
+  </div>
+</div>
+{% endif %}
+

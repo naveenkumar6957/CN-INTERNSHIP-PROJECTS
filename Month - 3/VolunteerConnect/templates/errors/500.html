@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}500 Server Error · VolunteerConnect – Live Shift Planner{% endblock %}
+{% block content %}
+<div class="error-state">
+  <span class="error-code mono">500</span>
+  <h1>Something went wrong on our side</h1>
+  <p>No changes were lost. Reference ID: <code class="mono">{{ error_id|default:"VC-ERR" }}</code></p>
+  <a href="/" class="btn btn-primary">Return home</a>
+</div>
+{% endblock %}
+

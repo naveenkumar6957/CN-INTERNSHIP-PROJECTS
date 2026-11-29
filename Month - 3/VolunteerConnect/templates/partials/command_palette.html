@@ -1,0 +1,55 @@
+<div x-data="{
+       open: false,
+       openModal() {
+         this.open = true;
+         this.$nextTick(() => this.$refs.paletteInput && this.$refs.paletteInput.focus());
+       },
+       closeModal() { this.open = false; },
+       trapFocus(e) {
+         if (!this.open || e.key !== 'Tab') return;
+         const focusables = this.$refs.dialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled])');
+         if (!focusables.length) return;
+         const first = focusables[0];
+         const last = focusables[focusables.length - 1];
+         if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+       }
+     }"
+     @open-palette.window="openModal()"
+     @keydown.window="if ((($event.metaKey || $event.ctrlKey) && $event.key.toLowerCase() === 'k')) { $event.preventDefault(); open ? closeModal() : openModal(); }"
+     @keydown.escape.window="if (open) closeModal()"
+     @keydown="trapFocus($event)"
+     x-show="open"
+     x-cloak
+     class="palette-backdrop"
+     @click.self="closeModal()">
+  <div class="palette-modal" x-ref="dialog" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="palette-search-row">
+      <input x-ref="paletteInput"
+             type="search"
+             name="q"
+             class="input palette-input"
+             placeholder="Search shifts, events, volunteers, or jump to Audit…"
+             hx-get="{% url 'shifts:partial_palette_search' %}"
+             hx-trigger="input changed delay:150ms, search"
+             hx-target="#palette-results"
+             aria-label="Command palette search" />
+      <button type="button" class="btn btn-ghost btn-sm" @click="closeModal()" aria-label="Close command palette">Esc</button>
+    </div>
+
+    <div id="palette-results" class="palette-results">
+      <div class="palette-group-label mono-xs">Quick actions</div>
+      <a href="{% url 'shifts:discover' %}" class="palette-item">Discover shifts</a>
+      {% if user_role == "volunteer" %}
+        <a href="{% url 'shifts:my_schedule' %}" class="palette-item">My Schedule</a>
+      {% endif %}
+      {% if user_role == "organizer" or user_role == "admin" %}
+        <a href="{% url 'shifts:organizer_dashboard' %}" class="palette-item">Organizer Dashboard (Create shift)</a>
+      {% endif %}
+      {% if user_role == "zone_lead" or user_role == "organizer" or user_role == "admin" %}
+        <a href="{% url 'shifts:roster' %}" class="palette-item">Zone Lead Roster</a>
+        <a href="{% url 'shifts:audit_explorer' %}" class="palette-item">Audit Explorer</a>
+      {% endif %}
+    </div>
+  </div>
+</div>

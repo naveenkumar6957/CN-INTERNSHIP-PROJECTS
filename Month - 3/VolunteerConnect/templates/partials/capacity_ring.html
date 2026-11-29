@@ -1,0 +1,17 @@
+{% with filled=shift.confirmed_count cap=shift.capacity pct=shift.fill_pct %}
+<div class="cap-ring-wrap {% if pct >= 100 %}is-full{% elif pct > 80 %}is-warn{% else %}is-open{% endif %}"
+     role="img"
+     aria-label="{{ filled }} of {{ cap }} seats filled"
+     id="cap-ring-{{ shift.pk }}"
+     hx-get="{% url 'shifts:partial_capacity_ring' shift.pk %}"
+     hx-trigger="every 5s[!document.hidden]"
+     hx-swap="outerHTML">
+  <svg class="cap-ring" viewBox="0 0 36 36" width="44" height="44" aria-hidden="true">
+    <circle class="cap-ring-track" cx="18" cy="18" r="15.9155" fill="none" stroke-width="3.2" />
+    <circle class="cap-ring-fill" cx="18" cy="18" r="15.9155" fill="none" stroke-width="3.2"
+            stroke-dasharray="{{ pct }}, 100" stroke-linecap="round" />
+  </svg>
+  <span class="cap-ring-text mono-xs">{{ filled }}/{{ cap }}</span>
+</div>
+{% endwith %}
+

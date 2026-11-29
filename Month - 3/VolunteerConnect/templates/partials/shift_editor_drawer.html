@@ -1,0 +1,94 @@
+<div class="drawer-backdrop" @click.self="drawerOpen = false" @keydown.escape.window="drawerOpen = false">
+  <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="{% if shift %}Edit Shift{% else %}Create Shift{% endif %}">
+    <div class="drawer-head">
+      <h2>{% if shift %}Edit {{ shift.title }}{% else %}New Shift{% endif %}</h2>
+      <button type="button" class="btn btn-ghost btn-sm" @click="drawerOpen = false" aria-label="Close drawer">✕</button>
+    </div>
+
+    <form method="post"
+          action="{% if shift %}{% url 'shifts:shift_edit_save' shift.pk %}{% else %}{% url 'shifts:shift_create_save' %}{% endif %}"
+          class="stack-4"
+          x-data="{
+            enrolled: {{ enrolled|default:0 }},
+            cap: {{ shift.capacity|default:6 }},
+            hint: '',
+            enforceLock(val) {
+              const n = parseInt(val, 10) || 1;
+              if (n < this.enrolled) {
+                this.hint = 'Enrolled: ' + this.enrolled + ' — cannot go below';
+                setTimeout(() => { this.cap = this.enrolled; }, 200);
+              } else {
+                this.hint = '';
+                this.cap = n;
+              }
+            }
+          }">
+      {% csrf_token %}
+      {% if not shift %}
+      <div class="field">
+        <label class="label" for="id_event">Event</label>
+        <select id="id_event" name="event_id" class="input" required>
+          {% for ev in events %}
+            <option value="{{ ev.pk }}">{{ ev.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      <div class="field">
+        <label class="label" for="id_zone">Zone</label>
+        <select id="id_zone" name="zone_id" class="input" required>
+          {% for z in zones %}
+            <option value="{{ z.pk }}" {% if shift and shift.zone_id == z.pk %}selected{% endif %}>{{ z.name }} ({{ z.event.title }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="label" for="id_title">Shift Title</label>
+        <input id="id_title" name="title" type="text" class="input" required value="{{ shift.title|default:'' }}" />
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="label" for="id_start_at">Start</label>
+          <input id="id_start_at" name="start_at" type="datetime-local" class="input" required
+                 value="{% if shift %}{{ shift.start_at|date:'Y-m-d\TH:i' }}{% endif %}" />
+        </div>
+        <div class="field">
+          <label class="label" for="id_end_at">End</label>
+          <input id="id_end_at" name="end_at" type="datetime-local" class="input" required
+                 value="{% if shift %}{{ shift.end_at|date:'Y-m-d\TH:i' }}{% endif %}" />
+        </div>
+      </div>
+
+      <div class="field capacity-lock-box">
+        <div class="cap-lock-head">
+          <label class="label" for="id_cap_num">Capacity</label>
+          <span class="cap-lock-badge mono-xs">🔒 Enrolled: {{ enrolled|default:0 }} — cannot go below</span>
+        </div>
+        <div class="cap-slider-row">
+          <input type="range" min="1" max="30" :value="cap" @input="enforceLock($event.target.value)" aria-label="Capacity slider" />
+          <input id="id_cap_num" name="capacity" type="number" min="1" max="200" class="input input-sm mono"
+                 x-model="cap" @change="enforceLock($event.target.value)" />
+        </div>
+        <p class="cap-lock-hint" x-show="hint" x-text="hint" role="alert"></p>
+      </div>
+
+      <div class="field">
+        <label class="label" for="id_status">Status</label>
+        <select id="id_status" name="status" class="input">
+          {% for val, label in statuses %}
+            <option value="{{ val }}" {% if shift and shift.status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="drawer-foot">
+        <button type="button" class="btn btn-ghost" @click="drawerOpen = false">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save shift</button>
+      </div>
+    </form>
+  </div>
+</div>
+
