@@ -1,5 +1,5 @@
 <div id="signup-panel"
-     class="detail-sticky-card {% if action_result and not action_result.ok %}is-rejected{% endif %}"
+     class="detail-sticky-card glass-panel {% if action_result and not action_result.ok %}is-rejected{% endif %}"
      x-data="{
        claiming: false,
        optimisticClaim() { this.claiming = true; }
@@ -42,12 +42,41 @@
           <button type="submit" class="btn btn-danger btn-full" data-shortcut="w">Withdraw (W)</button>
         </form>
       </div>
+    {% elif user_signup and user_signup.status == "waitlist" %}
+      <div class="waitlist-box" style="padding: var(--sp-3); background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: var(--radius-md); text-align: center; margin-bottom: var(--sp-3);">
+        <strong style="color: #b45309; display: block; margin-bottom: 4px;">Status: On Waitlist</strong>
+        <p class="mono-xs" style="color: var(--slate-700); margin: 0 0 var(--sp-2);">You'll be automatically promoted if a seat opens up.</p>
+        <form method="post"
+              action="{% url 'shifts:withdraw_signup' user_signup.pk %}"
+              hx-post="{% url 'shifts:withdraw_signup' user_signup.pk %}"
+              hx-target="#signup-panel"
+              hx-swap="outerHTML">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-ghost btn-sm btn-full">Leave Waitlist</button>
+        </form>
+      </div>
     {% elif shift.status != "published" %}
       <button type="button" class="btn btn-disabled btn-full" disabled>Not accepting signups ({{ shift.get_status_display }})</button>
     {% elif conflict %}
       <button type="button" class="btn btn-disabled btn-full" disabled title="Resolves overlap conflict first">Claim seat (Conflict)</button>
     {% elif shift.confirmed_count >= shift.capacity %}
-      <button type="button" class="btn btn-disabled btn-full" disabled>Shift Full</button>
+      <div style="margin-bottom: var(--sp-2); text-align: center;">
+        <span class="mono-xs" style="color: var(--slate-600); display: block; margin-bottom: var(--sp-2);">All {{ shift.capacity }} confirmed seats are filled.</span>
+      </div>
+      <form method="post"
+            action="{% url 'shifts:claim_seat' shift.pk %}"
+            hx-post="{% url 'shifts:claim_seat' shift.pk %}"
+            hx-target="#signup-panel"
+            hx-swap="outerHTML"
+            @submit="optimisticClaim()">
+        {% csrf_token %}
+        <button type="submit"
+                class="btn btn-waitlist btn-full"
+                :class="{ 'is-optimistic': claiming }">
+          <span x-show="!claiming">Join Waitlist</span>
+          <span x-show="claiming" x-cloak>Joining waitlist…</span>
+        </button>
+      </form>
     {% else %}
       <form method="post"
             action="{% url 'shifts:claim_seat' shift.pk %}"

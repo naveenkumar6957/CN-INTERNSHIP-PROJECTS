@@ -5,20 +5,37 @@
   <a href="{% url 'shifts:discover' %}">← Back to Discover</a>
 </div>
 
-<div class="detail-layout">
+<div class="detail-layout" style="animation: fadeUp 0.5s ease-out;">
   <section class="detail-main stack-4">
-    <div class="card zone-stripe--{{ shift.zone.color_token }}">
+    <div class="card glass-panel zone-stripe--{{ shift.zone.color_token }} {% if shift.is_urgent %}shift-urgent{% endif %}" {% if shift.is_urgent %}style="border: 2px solid #ef4444; box-shadow: 0 0 15px rgba(239, 68, 68, 0.45);"{% endif %}>
       <div class="shift-card-top">
-        <span class="zone-badge zone-badge--{{ shift.zone.color_token }}">{{ shift.zone.name }}</span>
+        <div>
+          <span class="zone-badge zone-badge--{{ shift.zone.color_token }}">{{ shift.zone.name }}</span>
+          {% if shift.is_urgent %}
+            <span class="badge-urgent">URGENT: Needs Help</span>
+          {% endif %}
+        </div>
         <span class="status-chip status-chip--{{ shift.status }}">{{ shift.get_status_display }}</span>
       </div>
       <h1 class="detail-title">{{ shift.title }}</h1>
+      {% if user_signup %}
+        <div style="margin: var(--sp-2) 0;">
+          <span class="mono-xs" style="font-weight: 600;">Your Status:</span>
+          {% if user_signup.status == "confirmed" %}
+            <span class="badge-confirmed" style="display: inline-block;">Confirmed Volunteer</span>
+          {% elif user_signup.status == "waitlist" %}
+            <span class="btn-waitlist" style="display: inline-block; padding: 2px 8px; border-radius: var(--radius-sm); font-size: 0.75rem; font-weight: 600;">On Waitlist</span>
+          {% elif user_signup.status == "withdrawn" %}
+            <span class="status-chip" style="display: inline-block;">Withdrawn</span>
+          {% endif %}
+        </div>
+      {% endif %}
       <p class="detail-event">{{ shift.event.title }} · {{ shift.event.location_text }}</p>
       <p class="mono-sm">{{ shift.start_at|date:"l, M j · H:i" }} – {{ shift.end_at|date:"H:i" }}</p>
       <p class="detail-desc">{{ shift.zone.description }}</p>
     </div>
 
-    <div class="card">
+    <div class="card glass-panel">
       <h2 class="section-title">Confirmed Crew ({{ confirmed_signups|length }})</h2>
       {% if confirmed_signups %}
         <div class="avatar-row">
@@ -35,7 +52,7 @@
     </div>
 
     {% if announcements %}
-    <div class="card">
+    <div class="card glass-panel">
       <h2 class="section-title">Announcements</h2>
       <ul class="ann-list">
         {% for ann in announcements %}
@@ -47,7 +64,9 @@
   </section>
 
   <aside class="detail-aside">
-    {% include "partials/shift_signup_panel.html" %}
+    <div class="glass-panel" style="position: sticky; top: 88px; border-radius: var(--r-lg); overflow: hidden;">
+      {% include "partials/shift_signup_panel.html" %}
+    </div>
   </aside>
 </div>
 {% endblock %}

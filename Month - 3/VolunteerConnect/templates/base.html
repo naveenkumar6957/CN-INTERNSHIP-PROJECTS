@@ -14,7 +14,20 @@
   <script src="https://unpkg.com/alpinejs@3.14.8/dist/cdn.min.js" defer></script>
   <script src="{% static 'js/app.js' %}" defer></script>
 </head>
-<body data-role="{{ user_role|default:'volunteer' }}" class="vc-body">
+<body data-role="{{ user_role|default:'volunteer' }}" class="vc-body" hx-indicator="#htmx-progress" style="background-image: url('{{ user_bg_image }}');">
+  <div id="htmx-progress" class="htmx-progress-bar" aria-hidden="true">
+    <div class="htmx-progress-indicator"></div>
+  </div>
+  <script>
+    document.addEventListener('htmx:beforeRequest', function() {
+      var p = document.getElementById('htmx-progress');
+      if (p) p.classList.add('htmx-request');
+    });
+    document.addEventListener('htmx:afterRequest', function() {
+      var p = document.getElementById('htmx-progress');
+      if (p) p.classList.remove('htmx-request');
+    });
+  </script>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <div id="connection-banner" class="conn-banner hidden" role="status" aria-live="polite">
@@ -23,12 +36,11 @@
   </div>
 
   {% if request.user.is_authenticated %}
-  <header class="vc-header">
+  <header class="vc-header glass-panel" style="position: sticky; top: 0; z-index: 50;">
     <div class="vc-header-inner">
       <div class="vc-brand">
         <a href="/" class="vc-brand-link">
-          <span class="vc-brand-mark" aria-hidden="true">VC</span>
-          <span class="vc-brand-title">VolunteerConnect – Live Shift Planner</span>
+          <div class="logo-mark">VC</div> VolunteerConnect
         </a>
         <span class="role-chip role-chip--{{ user_role }}">{{ user_role_label }}</span>
       </div>

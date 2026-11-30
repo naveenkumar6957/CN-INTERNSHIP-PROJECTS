@@ -5,6 +5,7 @@ from django.http import HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 from .decorators import role_required
+from .forms import SignUpForm
 from .models import UserProfile, get_user_role
 
 
@@ -16,6 +17,25 @@ def role_home_url(role: str) -> str:
     if role == UserProfile.Role.ADMIN:
         return "/audit/"
     return "/"
+
+
+def signup_view(request):
+    if request.user.is_authenticated:
+        return redirect(role_home_url(get_user_role(request.user)))
+
+    if request.method == "POST":
+        form = SignUpForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            role = form.cleaned_data.get("role", UserProfile.Role.VOLUNTEER)
+            profile, _ = UserProfile.objects.get_or_create(user=user)
+            profile.role = role
+            profile.save(update_fields=["role", "updated_at"])
+            return redirect("accounts:login")
+    else:
+        form = SignUpForm()
+
+    return render(request, "accounts/signup.html", {"form": form})
 
 
 def login_view(request):

@@ -32,6 +32,7 @@ def organizer_dashboard_view(request):
     ).count()
     ticker_logs = AuditLog.objects.select_related("actor").order_by("-created_at")[:5]
     zones = Zone.objects.filter(event__in=events).select_related("event")
+    announcements = announcements_for_user(request.user)[:5]
 
     return render(
         request,
@@ -44,6 +45,7 @@ def organizer_dashboard_view(request):
             "fill_rate": fill_rate,
             "conflicts_caught": conflicts_caught,
             "ticker_logs": ticker_logs,
+            "announcements": announcements,
             "last_update": timezone.now(),
         },
     )

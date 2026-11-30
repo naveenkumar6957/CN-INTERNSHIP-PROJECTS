@@ -37,23 +37,27 @@ def announcements_for_user(user):
     qs = Announcement.objects.select_related("event", "zone", "shift", "created_by")
     if role == UserProfile.Role.ADMIN:
         return qs
+    global_broadcast = Q(event__isnull=True, zone__isnull=True, shift__isnull=True)
     if role == UserProfile.Role.ZONE_LEAD:
         led_zone_ids = Zone.objects.filter(lead=user).values_list("id", flat=True)
         led_event_ids = Zone.objects.filter(lead=user).values_list("event_id", flat=True)
         return qs.filter(
-            Q(zone_id__in=led_zone_ids)
+            global_broadcast
+            | Q(zone_id__in=led_zone_ids)
             | Q(shift__zone_id__in=led_zone_ids)
             | Q(event_id__in=led_event_ids, zone__isnull=True, shift__isnull=True)
         )
     if role == UserProfile.Role.ORGANIZER:
         return qs.filter(
-            Q(event__created_by=user)
+            global_broadcast
+            | Q(event__created_by=user)
             | Q(zone__event__created_by=user)
             | Q(shift__event__created_by=user)
             | Q(shift__status=Shift.Status.PUBLISHED)
         )
     return qs.filter(
-        Q(shift__status=Shift.Status.PUBLISHED)
+        global_broadcast
+        | Q(shift__status=Shift.Status.PUBLISHED)
         | Q(shift__isnull=True)
     )
 

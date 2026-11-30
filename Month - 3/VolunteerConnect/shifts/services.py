@@ -92,18 +92,43 @@ def claim_seat(user, shift_id: int) -> ServiceResult:
         shift=shift, status=Signup.Status.CONFIRMED
     ).count()
     if confirmed_count >= shift.capacity:
-        reason = "Just filled — try another shift."
+        if existing and existing.status == Signup.Status.WAITLIST:
+            return ServiceResult(
+                ok=True,
+                message="You are already on the waitlist for this shift.",
+                status_code=200,
+                signup=existing,
+                shift=shift,
+            )
+        old_status = existing.status if existing else None
+        if existing:
+            existing.status = Signup.Status.WAITLIST
+            existing.save(update_fields=["status", "updated_at"])
+            signup = existing
+        else:
+            signup = Signup.objects.create(
+                shift=shift,
+                volunteer=user,
+                status=Signup.Status.WAITLIST,
+            )
         log = AuditLog.objects.create(
             actor=user,
             action=AuditLog.Action.SIGNUP,
             target_model="Shift",
             target_id=shift.pk,
-            old_state={"confirmed": confirmed_count, "capacity": shift.capacity},
-            new_state={"volunteer": user.username},
-            result=AuditLog.Result.REJECTED,
-            reason=reason,
+            old_state={"status": old_status},
+            new_state={"status": Signup.Status.WAITLIST},
+            result=AuditLog.Result.ACCEPTED,
+            reason=f"{_actor_label(user)} joined waitlist for {shift.title}",
         )
-        return ServiceResult(ok=False, message=reason, status_code=409, shift=shift, audit_log=log)
+        return ServiceResult(
+            ok=True,
+            message=f"Shift is full. You have been added to the waitlist for {shift.title}.",
+            status_code=200,
+            signup=signup,
+            shift=shift,
+            audit_log=log,
+        )
 
     conflict = find_conflicting_signup(user, shift)
     if conflict is not None:
@@ -202,6 +227,26 @@ def withdraw(user, signup_id: int) -> ServiceResult:
         result=AuditLog.Result.ACCEPTED,
         reason=f"{_actor_label(user)} withdrew from {signup.shift.title}",
     )
+
+    if old_status == Signup.Status.CONFIRMED:
+        waitlist_signup = (
+            Signup.objects.filter(shift=signup.shift, status=Signup.Status.WAITLIST)
+            .order_by("created_at")
+            .first()
+        )
+        if waitlist_signup:
+            waitlist_signup.status = Signup.Status.CONFIRMED
+            waitlist_signup.save(update_fields=["status", "updated_at"])
+            AuditLog.objects.create(
+                actor=waitlist_signup.volunteer,
+                action=AuditLog.Action.SIGNUP,
+                target_model="Shift",
+                target_id=signup.shift_id,
+                old_state={"status": Signup.Status.WAITLIST},
+                new_state={"status": Signup.Status.CONFIRMED},
+                result=AuditLog.Result.ACCEPTED,
+                reason="Auto-promoted from waitlist",
+            )
     return ServiceResult(
         ok=True,
         message=f"You withdrew from {signup.shift.title}.",
@@ -433,15 +478,8 @@ def publish_shift(actor, shift_id: int) -> ServiceResult:
 
 @transaction.atomic
 def create_announcement(actor, *, title: str, body: str, event=None, zone=None, shift=None) -> ServiceResult:
-    role = get_user_role(actor)
-    if role not in (UserProfile.Role.ORGANIZER, UserProfile.Role.ZONE_LEAD, UserProfile.Role.ADMIN):
-        return ServiceResult(ok=False, message="Forbidden: cannot post announcements.", status_code=403)
-    if role == UserProfile.Role.ZONE_LEAD:
-        target_zone = zone or (shift.zone if shift else None)
-        if not target_zone or target_zone.lead_id != actor.id:
-            return ServiceResult(ok=False, message="Forbidden: zone leads can only post to their own zones.", status_code=403)
-    if not any([event, zone, shift]):
-        return ServiceResult(ok=False, message="Select an event, zone, or shift.", status_code=400)
+    if not actor or not actor.is_authenticated:
+        return ServiceResult(ok=False, message="Forbidden: authentication required.", status_code=403)
     ann = Announcement.objects.create(
         title=title.strip(),
         body=body.strip(),

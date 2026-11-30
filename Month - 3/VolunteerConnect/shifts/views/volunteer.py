@@ -45,7 +45,7 @@ def discover_view(request):
     shifts_list = list(qs.order_by("start_at"))
     zones = Zone.objects.select_related("event").all()
     confirmed_ids = _user_confirmed_shift_ids(request.user)
-    announcements = announcements_for_user(request.user)[:3]
+    announcements = announcements_for_user(request.user)[:5]
 
     context = {
         "shifts": shifts_list,
@@ -197,4 +197,47 @@ def my_schedule_view(request):
             "week_days": week_days,
         },
     )
+
+
+def download_ics(request, shift_id: int):
+    shift = get_object_or_404(Shift, pk=shift_id)
+    dtstart = shift.start_at.strftime("%Y%m%dT%H%M%SZ")
+    dtend = shift.end_at.strftime("%Y%m%dT%H%M%SZ")
+    dtstamp = timezone.now().strftime("%Y%m%dT%H%M%SZ")
+    summary = f"{shift.title} - {shift.zone.name}"
+    description = f"Volunteer Shift for {shift.event.title} in zone {shift.zone.name}."
+    location = shift.event.location_text or "TBD"
+
+    ics_content = (
+        "BEGIN:VCALENDAR\r\n"
+        "VERSION:2.0\r\n"
+        "PRODID:-//VolunteerConnect//Live Shift Planner//EN\r\n"
+        "CALSCALE:GREGORIAN\r\n"
+        "METHOD:PUBLISH\r\n"
+        "BEGIN:VEVENT\r\n"
+        f"UID:shift-{shift.pk}@volunteerconnect\r\n"
+        f"DTSTAMP:{dtstamp}\r\n"
+        f"DTSTART:{dtstart}\r\n"
+        f"DTEND:{dtend}\r\n"
+        f"SUMMARY:{summary}\r\n"
+        f"DESCRIPTION:{description}\r\n"
+        f"LOCATION:{location}\r\n"
+        "STATUS:CONFIRMED\r\n"
+        "END:VEVENT\r\n"
+        "END:VCALENDAR\r\n"
+    )
+    response = HttpResponse(ics_content, content_type="text/calendar; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="shift_{shift.pk}.ics"'
+    return response
+
+
+@login_required
+@require_POST
+def create_broadcast_view(request):
+    title = request.POST.get("title", "").strip() or "Broadcast"
+    body = request.POST.get("body", "").strip()
+    if body:
+        from shifts.services import create_announcement
+        create_announcement(request.user, title=title, body=body)
+    return redirect(request.META.get("HTTP_REFERER", "/"))
 

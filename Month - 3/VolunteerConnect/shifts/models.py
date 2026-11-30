@@ -137,11 +137,23 @@ class Shift(models.Model):
             return 0
         return min(100, round((self.confirmed_count / self.capacity) * 100))
 
+    @property
+    def is_urgent(self) -> bool:
+        from datetime import timedelta
+        from django.utils import timezone
+        now = timezone.now()
+        return (
+            self.status == self.Status.PUBLISHED
+            and now <= self.start_at <= now + timedelta(hours=24)
+            and self.fill_pct < 50
+        )
+
 
 class Signup(models.Model):
     class Status(models.TextChoices):
         CONFIRMED = "confirmed", "Confirmed"
         WITHDRAWN = "withdrawn", "Withdrawn"
+        WAITLIST = "waitlist", "Waitlist"
 
     shift = models.ForeignKey(Shift, on_delete=models.CASCADE, related_name="signups")
     volunteer = models.ForeignKey(
@@ -191,12 +203,7 @@ class Announcement(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
-        constraints = [
-            models.CheckConstraint(
-                condition=Q(event__isnull=False) | Q(zone__isnull=False) | Q(shift__isnull=False),
-                name="announcement_has_target",
-            )
-        ]
+        constraints = []
 
     def __str__(self) -> str:
         return self.title

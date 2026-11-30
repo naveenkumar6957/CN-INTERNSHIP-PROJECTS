@@ -5,7 +5,9 @@ app_name = "shifts"
 
 urlpatterns = [
     path("", volunteer.discover_view, name="discover"),
+    path("broadcasts/new/", volunteer.create_broadcast_view, name="create_broadcast"),
     path("shifts/<int:shift_id>/", volunteer.shift_detail_view, name="shift_detail"),
+    path("shifts/<int:shift_id>/ics/", volunteer.download_ics, name="download_ics"),
     path("shifts/<int:shift_id>/claim/", volunteer.claim_seat_view, name="claim_seat"),
     path("signups/<int:signup_id>/withdraw/", volunteer.withdraw_signup_view, name="withdraw_signup"),
     path("my-schedule/", volunteer.my_schedule_view, name="my_schedule"),

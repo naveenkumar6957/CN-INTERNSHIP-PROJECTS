@@ -1,19 +1,42 @@
 :root {
-  /* Core ink & surfaces */
-  --ink-900: #0A0E17;
-  --ink-600: #475467;
-  --surface-0: #FFFFFF;
-  --surface-1: #F7F8FA;
-  --surface-2: #EEF1F5;
-  --line: #D9DEE7;
-
-  /* Brand & semantic */
+  /* Brand & Semantic Colors */
   --brand-600: #0D9488;
   --brand-500: #14B8A6;
   --signal: #A3E635;
   --danger: #E5484D;
   --warn: #F5A524;
   --info: #3B82F6;
+  --ink-900: #0F172A;
+  --ink-600: #475569;
+  --surface-0: #FFFFFF;
+  --surface-1: #F8FAFC;
+  --surface-2: #F1F5F9;
+  --line: #E2E8F0;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
+  --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+  --shadow-glow: 0 0 15px rgba(20, 184, 166, 0.4);
+
+  /* Radii */
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --r-sm: 8px;
+  --r-md: var(--radius-md);
+  --r-lg: var(--radius-lg);
+  --r-xl: var(--radius-xl);
+  --r-pill: 999px;
+
+  /* Glassmorphism */
+  --glass-bg: rgba(255, 255, 255, 0.75);
+  --glass-border: rgba(255, 255, 255, 0.5);
+
+  /* Legacy shadow mappings */
+  --shadow-1: var(--shadow-sm);
+  --shadow-2: var(--shadow-md);
+  --shadow-3: var(--shadow-lg);
 
   /* Role accents */
   --role-volunteer: #0D9488;
@@ -22,7 +45,7 @@
   --role-admin: #E11D48;
   --role-accent: var(--role-volunteer);
 
-  /* Zone colors */
+  /* Zone tokens */
   --zone-teal: #0D9488;
   --zone-indigo: #4F46E5;
   --zone-amber: #D97706;
@@ -35,7 +58,7 @@
   --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-  /* Spacing (4px grid) */
+  /* Spacing */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -45,18 +68,6 @@
   --sp-8: 32px;
   --sp-10: 40px;
   --sp-12: 48px;
-
-  /* Radii */
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
-  --r-xl: 24px;
-  --r-pill: 999px;
-
-  /* Shadows (3 levels, no glows) */
-  --shadow-1: 0 1px 2px rgba(10, 14, 23, 0.06);
-  --shadow-2: 0 4px 12px rgba(10, 14, 23, 0.08);
-  --shadow-3: 0 12px 28px rgba(10, 14, 23, 0.14);
 
   /* Motion */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -78,4 +89,3 @@ body[data-role="admin"] { --role-accent: var(--role-admin); }
     scroll-behavior: auto !important;
   }
 }
-

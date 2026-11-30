@@ -1,39 +1,41 @@
 {% extends "base.html" %}
 {% block title %}My Schedule · VolunteerConnect – Live Shift Planner{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div>
-    <h1 class="page-title">My Schedule</h1>
-    <p class="page-sub">Your confirmed shifts across all events.</p>
+<div style="animation: fadeUp 0.5s ease-out;">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">My Schedule</h1>
+      <p class="page-sub">Your confirmed shifts across all events.</p>
+    </div>
+    <div class="toggle-group" role="group" aria-label="Schedule view mode">
+      <a href="?view=list" class="btn btn-sm {% if view_mode != 'week' %}btn-primary{% else %}btn-ghost{% endif %}">List</a>
+      <a href="?view=week" class="btn btn-sm {% if view_mode == 'week' %}btn-primary{% else %}btn-ghost{% endif %}">Week</a>
+    </div>
   </div>
-  <div class="toggle-group" role="group" aria-label="Schedule view mode">
-    <a href="?view=list" class="btn btn-sm {% if view_mode != 'week' %}btn-primary{% else %}btn-ghost{% endif %}">List</a>
-    <a href="?view=week" class="btn btn-sm {% if view_mode == 'week' %}btn-primary{% else %}btn-ghost{% endif %}">Week</a>
-  </div>
-</div>
 
-{% if view_mode == "week" %}
-<div class="week-grid">
-  {% for day in week_days %}
-  <div class="week-col">
-    <div class="week-col-head mono-xs">{{ day|date:"D M j" }}</div>
-    {% for s in signups %}
-      {% if s.shift.start_at|date:"Y-m-d" == day|date:"Y-m-d" %}
-        <div class="week-item zone-stripe--{{ s.shift.zone.color_token }}">
-          {% if s.pk in conflict_ids %}<span class="conflict-tri" title="Overlap conflict">⚠</span>{% endif %}
-          <a href="{% url 'shifts:shift_detail' s.shift.pk %}"><strong>{{ s.shift.title }}</strong></a>
-          <div class="mono-xs">{{ s.shift.start_at|date:"H:i" }}–{{ s.shift.end_at|date:"H:i" }}</div>
-        </div>
-      {% endif %}
+  {% if view_mode == "week" %}
+  <div class="week-grid">
+    {% for day in week_days %}
+    <div class="week-col glass-panel">
+      <div class="week-col-head mono-xs">{{ day|date:"D M j" }}</div>
+      {% for s in signups %}
+        {% if s.shift.start_at|date:"Y-m-d" == day|date:"Y-m-d" %}
+          <div class="week-item zone-stripe--{{ s.shift.zone.color_token }}">
+            {% if s.pk in conflict_ids %}<span class="conflict-tri" title="Overlap conflict">⚠</span>{% endif %}
+            <a href="{% url 'shifts:shift_detail' s.shift.pk %}"><strong>{{ s.shift.title }}</strong></a>
+            <div class="mono-xs">{{ s.shift.start_at|date:"H:i" }}–{{ s.shift.end_at|date:"H:i" }}</div>
+            <a href="{% url 'shifts:download_ics' s.shift.pk %}" class="mono-xs" download style="display: inline-block; margin-top: 4px; text-decoration: underline;">📅 Add to Calendar</a>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
     {% endfor %}
   </div>
-  {% endfor %}
-</div>
-{% else %}
-  {% if signups %}
-  <div class="stack-3">
-    {% for s in signups %}
-    <div class="card schedule-row zone-stripe--{{ s.shift.zone.color_token }}" id="schedule-row-{{ s.pk }}">
+  {% else %}
+    {% if signups %}
+    <div class="stack-3">
+      {% for s in signups %}
+      <div class="card glass-panel schedule-row zone-stripe--{{ s.shift.zone.color_token }} animate-fade-up stagger-{{ forloop.counter }}" id="schedule-row-{{ s.pk }}">
       <div>
         <div class="shift-card-top">
           <span class="zone-badge zone-badge--{{ s.shift.zone.color_token }}">{{ s.shift.zone.name }}</span>
@@ -43,7 +45,8 @@
         <h3><a href="{% url 'shifts:shift_detail' s.shift.pk %}">{{ s.shift.title }}</a></h3>
         <p class="mono-xs">{{ s.shift.start_at|date:"D M j · H:i" }}–{{ s.shift.end_at|date:"H:i" }} · {{ s.shift.event.title }}</p>
       </div>
-      <div class="schedule-actions" x-data="{ confirmOpen: false }">
+      <div class="schedule-actions" x-data="{ confirmOpen: false }" style="display: flex; gap: var(--sp-2); align-items: center;">
+        <a href="{% url 'shifts:download_ics' s.shift.pk %}" class="btn btn-ghost btn-sm" download title="Download .ics calendar event">📅 Add to Calendar</a>
         <button type="button" class="btn btn-ghost btn-sm" @click="confirmOpen = !confirmOpen">Withdraw</button>
         <div x-show="confirmOpen" x-cloak class="confirm-popover">
           <span>Release seat?</span>
@@ -69,5 +72,6 @@
   </div>
   {% endif %}
 {% endif %}
+</div>
 {% endblock %}
 

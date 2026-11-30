@@ -1,33 +1,34 @@
 {% extends "base.html" %}
 {% block title %}Audit Explorer · VolunteerConnect – Live Shift Planner{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div>
-    <h1 class="page-title">Audit Explorer</h1>
-    <p class="page-sub">Immutable log of accepted mutations and rejected business-rule violations. Select a row to inspect state diff.</p>
+<div style="animation: fadeUp 0.5s ease-out;">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Audit Explorer</h1>
+      <p class="page-sub">Immutable log of accepted mutations and rejected business-rule violations. Select a row to inspect state diff.</p>
+    </div>
   </div>
-</div>
 
-<form method="get" class="filter-bar">
-  <input type="search" name="actor" value="{{ actor_q }}" placeholder="Filter by actor…" class="input input-sm" aria-label="Filter by actor" />
-  <select name="action" class="input input-sm" aria-label="Filter by action">
-    <option value="">All actions</option>
-    {% for val, label in actions %}
-      <option value="{{ val }}" {% if selected_action == val %}selected{% endif %}>{{ label }}</option>
-    {% endfor %}
-  </select>
-  <select name="result" class="input input-sm" aria-label="Filter by result">
-    <option value="">All results</option>
-    {% for val, label in results %}
-      <option value="{{ val }}" {% if selected_result == val %}selected{% endif %}>{{ label }}</option>
-    {% endfor %}
-  </select>
-  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
-  <a href="{% url 'shifts:audit_explorer' %}" class="btn btn-ghost btn-sm">Reset</a>
-</form>
+  <form method="get" class="filter-bar">
+    <input type="search" name="actor" value="{{ actor_q }}" placeholder="Filter by actor…" class="input input-sm" aria-label="Filter by actor" />
+    <select name="action" class="input input-sm" aria-label="Filter by action">
+      <option value="">All actions</option>
+      {% for val, label in actions %}
+        <option value="{{ val }}" {% if selected_action == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="result" class="input input-sm" aria-label="Filter by result">
+      <option value="">All results</option>
+      {% for val, label in results %}
+        <option value="{{ val }}" {% if selected_result == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    <a href="{% url 'shifts:audit_explorer' %}" class="btn btn-ghost btn-sm">Reset</a>
+  </form>
 
-<div class="org-layout" x-data="{ selectedId: null, selectedAction: '', selectedActor: '', selectedReason: '', oldJson: '{}', newJson: '{}' }">
-  <div class="card">
+  <div class="org-layout" x-data="{ selectedId: null, selectedAction: '', selectedActor: '', selectedReason: '', oldJson: '{}', newJson: '{}' }">
+    <div class="card table-card glass-panel">
     {% if logs %}
     <table class="data-table">
       <thead>
@@ -41,7 +42,8 @@
       </thead>
       <tbody>
         {% for log in logs %}
-        <tr class="audit-row"
+        <tr class="audit-row fade-in-row"
+            style="animation-delay: calc({{ forloop.counter0 }} * 30ms);"
             tabindex="0"
             role="button"
             :class="{ 'is-selected': selectedId === {{ log.pk }} }"
@@ -67,7 +69,7 @@
     {% endif %}
   </div>
 
-  <aside class="card diff-panel" aria-live="polite">
+  <aside class="card diff-panel glass-panel" aria-live="polite">
     <h2 class="section-title">State Diff</h2>
     <template x-if="selectedId">
       <div class="stack-3">
@@ -87,5 +89,6 @@
       <p class="muted">Select any audit row to inspect old vs. new state.</p>
     </template>
   </aside>
+</div>
 </div>
 {% endblock %}

@@ -1,11 +1,19 @@
 {% extends "base.html" %}
 {% block title %}404 Not Found · VolunteerConnect – Live Shift Planner{% endblock %}
 {% block content %}
-<div class="error-state">
+<div class="error-state glass-panel animate-pop-in" style="margin: var(--sp-12) auto; text-align: center; max-width: 520px; animation: popIn 0.35s var(--ease-out) forwards;">
+  <div class="error-icon" aria-hidden="true" style="margin-bottom: var(--sp-4);">
+    <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="var(--brand-500)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; filter: drop-shadow(0 4px 12px rgba(20, 184, 166, 0.25));">
+      <circle cx="11" cy="11" r="8"></circle>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+  </div>
   <span class="error-code mono">404</span>
   <h1>We could not find that shift or page</h1>
-  <p>The link may be outdated, or the shift may have been removed.</p>
-  <a href="/" class="btn btn-primary">Back to Discover</a>
+  <p class="muted">The link may be outdated, or the shift may have been removed.</p>
+  <div style="margin-top: var(--sp-6);">
+    <a href="/" class="btn btn-primary">Back to Discover</a>
+  </div>
 </div>
 {% endblock %}
 

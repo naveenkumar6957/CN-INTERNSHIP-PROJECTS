@@ -1,38 +1,36 @@
 {% extends "base.html" %}
-{% block title %}Sign In · VolunteerConnect – Live Shift Planner{% endblock %}
+{% load static %}
+{% block title %}Sign In · VolunteerConnect{% endblock %}
 {% block content %}
-<div class="auth-split">
-  <section class="auth-hero">
-    <div class="auth-hero-badge">VolunteerConnect – Live Shift Planner</div>
-    <h1 class="auth-headline">Every seat. Every second. Accounted for.</h1>
-    <p class="auth-sub">Real-time shift coordination with conflict-safe signups, capacity locks, and a verifiable audit trail.</p>
-  </section>
-
-  <section class="auth-card-wrap">
-    <div class="auth-card">
-      <h2 class="auth-card-title">Sign in to your roster</h2>
-      {% if error %}
-        <div class="alert alert-danger" role="alert">{{ error }}</div>
-      {% endif %}
-      <form method="post" action="{% url 'accounts:login' %}" class="stack-4">
-        {% csrf_token %}
-        {% if next %}<input type="hidden" name="next" value="{{ next }}" />{% endif %}
-        <div class="field">
-          <label for="id_username" class="label">Username</label>
-          <input id="id_username" name="username" type="text" class="input" required autofocus autocomplete="username" />
-        </div>
-        <div class="field">
-          <label for="id_password" class="label">Password</label>
-          <input id="id_password" name="password" type="password" class="input" required autocomplete="current-password" />
-        </div>
-        <button type="submit" class="btn btn-primary btn-full">Sign in</button>
-      </form>
-      <div class="auth-demo-hint">
-        <p class="mono-xs">Demo accounts (password: <code>demo-password-123</code>):</p>
-        <p class="mono-xs">vol1 · org1 · zlead1 · admin1</p>
-      </div>
+<div class="auth-center-wrap" style="display: flex; justify-content: center; align-items: center; min-height: 80vh; padding: var(--sp-4);">
+  <div class="auth-card glass-panel" style="max-width: 440px; width: 100%; padding: var(--sp-8); border-radius: var(--radius-xl); box-shadow: var(--shadow-xl);">
+    <div style="text-align: center; margin-bottom: var(--sp-6);">
+      <div class="logo-mark" style="margin: 0 auto var(--sp-3);">VC</div>
+      <h1 class="auth-card-title" style="font-size: 1.75rem; margin-bottom: var(--sp-2);">Sign in to your roster</h1>
+      <p class="auth-sub" style="font-size: 0.9rem;">VolunteerConnect – Live Shift Planner</p>
     </div>
-  </section>
+
+    {% if error %}
+      <div class="alert alert-danger" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="{% url 'accounts:login' %}" class="stack-4">
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}" />{% endif %}
+      <div class="field">
+        <label for="id_username" class="label">Username</label>
+        <input id="id_username" name="username" type="text" class="input form-input" required autofocus autocomplete="username" />
+      </div>
+      <div class="field">
+        <label for="id_password" class="label">Password</label>
+        <input id="id_password" name="password" type="password" class="input form-input" required autocomplete="current-password" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" style="margin-top: var(--sp-2);">Sign in</button>
+    </form>
+
+    <div style="margin-top: var(--sp-6); text-align: center;">
+      <p class="mono-xs">Don't have an account? <a href="{% url 'accounts:signup' %}" style="color: var(--teal-700); font-weight: 600; text-decoration: underline;">Create an account</a></p>
+    </div>
+  </div>
 </div>
 {% endblock %}
-
