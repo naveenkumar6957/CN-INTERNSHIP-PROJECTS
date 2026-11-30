@@ -95,34 +95,9 @@
         </div>
       </div>
 
-      <div class="card glass-panel">
-        <h2 class="section-title">Post Broadcast</h2>
-        <form method="post" action="{% url 'shifts:create_broadcast' %}" class="stack-3">
-          {% csrf_token %}
-          <input type="text" name="title" class="input input-sm" placeholder="Broadcast Headline" required />
-          <textarea name="body" class="input input-sm" rows="2" placeholder="Broadcast message to all crew…" required></textarea>
-          <button type="submit" class="btn btn-primary btn-sm">Post Broadcast</button>
-        </form>
-      </div>
-
-      <div class="card glass-panel">
-        <h2 class="section-title">Latest Broadcasts</h2>
-        {% if announcements %}
-          <div class="stack-2">
-            {% for b in announcements %}
-              <div class="glass-panel" style="padding: var(--sp-3); border-radius: var(--radius-md);">
-                <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                  <strong style="font-size: 0.9rem;">{{ b.title }}</strong>
-                  <span class="mono-xs" style="color: var(--slate-500);">{{ b.created_at|date:"M j H:i" }}</span>
-                </div>
-                <p style="margin-top: 4px; font-size: 0.85rem; color: var(--slate-700);">{{ b.body }}</p>
-                <div class="mono-xs" style="color: var(--slate-400); margin-top: 4px;">Posted by {{ b.created_by.username }}</div>
-              </div>
-            {% endfor %}
-          </div>
-        {% else %}
-          <p class="muted mono-xs">No broadcasts posted yet.</p>
-        {% endif %}
+      <div class="card glass-panel" style="text-align: center; padding: var(--sp-5);">
+        <div style="font-size: 2rem; margin-bottom: var(--sp-2);">📢</div>
+        <p class="mono-xs" style="color: var(--slate-600); margin: 0 0 var(--sp-3);">Use the floating broadcast button to post updates visible across the platform.</p>
       </div>
     </aside>
   </div>

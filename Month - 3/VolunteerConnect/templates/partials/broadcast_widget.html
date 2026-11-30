@@ -1,0 +1,91 @@
+{% load static %}
+{% if request.user.is_authenticated %}
+<div x-data="{ broadcastOpen: false }" @keydown.escape.window="broadcastOpen = false">
+
+  <!-- Floating Action Button -->
+  <button class="fab-btn"
+          @click="broadcastOpen = !broadcastOpen"
+          aria-label="Open broadcast panel"
+          title="Broadcasts">
+    📢
+  </button>
+
+  <!-- Backdrop -->
+  <div x-show="broadcastOpen"
+       x-cloak
+       @click="broadcastOpen = false"
+       class="broadcast-backdrop"
+       style="position: fixed; inset: 0; background: rgba(15,23,42,0.4); z-index: 998; backdrop-filter: blur(2px);">
+  </div>
+
+  <!-- Slide-out Drawer -->
+  <div x-show="broadcastOpen"
+       x-cloak
+       x-transition:enter="broadcast-enter"
+       x-transition:enter-start="broadcast-enter-start"
+       x-transition:enter-end="broadcast-enter-end"
+       x-transition:leave="broadcast-leave"
+       x-transition:leave-start="broadcast-leave-start"
+       x-transition:leave-end="broadcast-leave-end"
+       class="broadcast-drawer glass-panel"
+       role="dialog"
+       aria-modal="true"
+       aria-label="Broadcast Panel">
+
+    <!-- Drawer Header -->
+    <div class="broadcast-drawer-head">
+      <div>
+        <h2 class="section-title" style="margin: 0; font-size: 1.1rem;">📢 Broadcasts</h2>
+        <p class="mono-xs" style="margin: 2px 0 0; color: var(--slate-500);">Post &amp; view team updates</p>
+      </div>
+      <button @click="broadcastOpen = false"
+              class="btn btn-ghost btn-sm"
+              aria-label="Close broadcast panel"
+              style="font-size: 1.1rem; line-height: 1;">✕</button>
+    </div>
+
+    <!-- Post Form -->
+    <div class="broadcast-form-block">
+      <form method="post" action="{% url 'shifts:create_broadcast' %}" class="stack-3">
+        {% csrf_token %}
+        <div class="field">
+          <label class="label" style="font-size: 0.8rem;">Headline</label>
+          <input name="title" type="text" class="input input-sm" placeholder="Broadcast title…" required />
+        </div>
+        <div class="field">
+          <label class="label" style="font-size: 0.8rem;">Message</label>
+          <textarea name="body" class="input input-sm" rows="3" placeholder="Share a message with the entire team…" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm btn-full">📣 Post Broadcast</button>
+      </form>
+    </div>
+
+    <!-- Feed -->
+    <div class="broadcast-feed-block">
+      <div class="mono-xs" style="color: var(--teal-700); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--sp-3);">Recent Broadcasts</div>
+      {% with broadcasts=request.user.announcements.all|slice:":5" %}
+        {% if broadcasts %}
+          <div class="stack-2">
+            {% for b in broadcasts %}
+              <div style="padding: var(--sp-3); background: rgba(255,255,255,0.6); border-radius: 10px; border: 1px solid rgba(255,255,255,0.5);">
+                <div style="display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2);">
+                  <strong style="font-size: 0.88rem; color: var(--slate-900);">{{ b.title }}</strong>
+                  <span class="mono-xs" style="color: var(--slate-400); flex-shrink: 0;">{{ b.created_at|date:"M j H:i" }}</span>
+                </div>
+                <p style="margin: 4px 0 4px; font-size: 0.83rem; color: var(--slate-700);">{{ b.body }}</p>
+                <span class="mono-xs" style="color: var(--slate-400);">by {{ b.created_by.username }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div style="text-align: center; padding: var(--sp-6) var(--sp-4); color: var(--slate-400);">
+            <div style="font-size: 2rem; margin-bottom: var(--sp-2);">📭</div>
+            <p class="mono-xs">No broadcasts yet. Post the first one!</p>
+          </div>
+        {% endif %}
+      {% endwith %}
+    </div>
+
+  </div>
+</div>
+{% endif %}

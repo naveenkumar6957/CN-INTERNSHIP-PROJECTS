@@ -91,6 +91,7 @@
 
   {% if request.user.is_authenticated %}
     {% include "partials/command_palette.html" %}
+    {% include "partials/broadcast_widget.html" %}
   {% endif %}
 </body>
 </html>

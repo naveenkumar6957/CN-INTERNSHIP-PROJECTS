@@ -10,37 +10,6 @@
     </div>
   </div>
 
-<div class="card glass-panel" style="margin-bottom: var(--sp-6);">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-3);">
-    <h2 class="section-title" style="margin: 0;">Community Broadcasts</h2>
-    <span class="mono-xs" style="color: var(--teal-700); font-weight: 600;">Live Feed</span>
-  </div>
-
-  <form method="post" action="{% url 'shifts:create_broadcast' %}" style="display: flex; gap: var(--sp-2); margin-bottom: var(--sp-4); flex-wrap: wrap;">
-    {% csrf_token %}
-    <input name="title" type="text" class="input input-sm" placeholder="Broadcast title…" style="flex: 1; min-width: 160px;" required />
-    <input name="body" type="text" class="input input-sm" placeholder="Share updates with the volunteer team…" style="flex: 2; min-width: 240px;" required />
-    <button type="submit" class="btn btn-primary btn-sm">Post Broadcast</button>
-  </form>
-
-  {% if announcements %}
-  <div class="broadcast-feed" style="display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
-    {% for ann in announcements %}
-      <div class="glass-panel" style="padding: var(--sp-3); border-radius: var(--radius-md);">
-        <div style="display: flex; justify-content: space-between; align-items: baseline;">
-          <strong style="color: var(--slate-900); font-size: 0.9rem;">{{ ann.title }}</strong>
-          <span class="mono-xs" style="color: var(--slate-500);">{{ ann.created_at|date:"H:i" }}</span>
-        </div>
-        <p style="margin-top: 4px; font-size: 0.85rem; color: var(--slate-700);">{{ ann.body }}</p>
-        <span class="mono-xs" style="color: var(--slate-400);">by {{ ann.created_by.username }}</span>
-      </div>
-    {% endfor %}
-  </div>
-  {% else %}
-    <p class="muted mono-xs" style="margin: 0;">No broadcasts posted yet.</p>
-  {% endif %}
-</div>
-
 <form method="get" action="{% url 'shifts:discover' %}" class="filter-bar">
   <input type="search" name="q" value="{{ q }}" placeholder="Search shifts, events, or zones…" class="input filter-search" aria-label="Search shifts" />
   <div class="zone-chips" role="group" aria-label="Filter by zone">

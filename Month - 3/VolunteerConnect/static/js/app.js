@@ -148,4 +148,9 @@
   });
 
   setInterval(updateFreshnessUI, 1000);
+
+  /* Parallax body background on scroll */
+  window.addEventListener('scroll', function () {
+    document.body.style.backgroundPositionY = (window.scrollY * 0.4) + 'px';
+  });
 })();

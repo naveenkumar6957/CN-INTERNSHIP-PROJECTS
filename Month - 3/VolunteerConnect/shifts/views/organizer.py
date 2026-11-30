@@ -7,8 +7,8 @@ from django.utils.dateparse import parse_datetime
 from django.views.decorators.http import require_POST
 from accounts.decorators import role_required
 from accounts.models import UserProfile, get_user_role
-from shifts.models import AuditLog, Event, Shift, Signup, Zone
-from shifts.querysets import audit_logs_for_user, shifts_for_user, zones_for_user
+from shifts.models import Announcement, AuditLog, Event, Shift, Signup, Zone
+from shifts.querysets import announcements_for_user, audit_logs_for_user, shifts_for_user, zones_for_user
 from shifts.services import create_announcement, create_shift, set_capacity, update_shift
 
 

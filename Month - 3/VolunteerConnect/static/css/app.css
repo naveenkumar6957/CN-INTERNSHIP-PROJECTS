@@ -124,9 +124,9 @@ body.is-stale { border-top: 2px solid var(--warn); }
 
 /* Glass Panel Utility */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.5);
   box-shadow: var(--shadow-lg);
@@ -714,3 +714,112 @@ body.htmx-request .htmx-progress-bar .htmx-progress-indicator {
 }
 .diff-old { border-left: 3px solid var(--danger); }
 .diff-new { border-left: 3px solid var(--brand-600); }
+
+/* ========== CUSTOM SELECT ========== */
+.custom-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: rgba(255, 255, 255, 0.9);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+  padding-right: 36px;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: var(--r-sm);
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  color: var(--ink-900);
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.custom-select:focus {
+  outline: none;
+  border-color: var(--brand-500);
+  box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.2);
+  background-color: #fff;
+}
+
+/* ========== FLOATING BROADCAST BUTTON (FAB) ========== */
+.fab-btn {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  z-index: 997;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand-600), var(--brand-500));
+  color: #fff;
+  font-size: 1.4rem;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 20px rgba(13, 148, 136, 0.5), 0 0 0 0 rgba(13, 148, 136, 0.3);
+  transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+  animation: fabPulse 3s infinite ease-in-out;
+}
+.fab-btn:hover {
+  transform: scale(1.12) translateY(-2px);
+  box-shadow: 0 8px 28px rgba(13, 148, 136, 0.65), 0 0 0 8px rgba(13, 148, 136, 0.15);
+}
+.fab-btn:active {
+  transform: scale(0.96);
+}
+
+@keyframes fabPulse {
+  0%, 100% { box-shadow: 0 4px 20px rgba(13, 148, 136, 0.5), 0 0 0 0 rgba(13, 148, 136, 0.3); }
+  50% { box-shadow: 0 4px 20px rgba(13, 148, 136, 0.5), 0 0 0 10px rgba(13, 148, 136, 0); }
+}
+
+/* ========== BROADCAST DRAWER ========== */
+.broadcast-drawer {
+  position: fixed;
+  right: 0;
+  top: 0;
+  height: 100vh;
+  width: 400px;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px 0 0 16px;
+  border-right: none;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: -8px 0 40px rgba(15, 23, 42, 0.18);
+  transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[x-cloak] { display: none !important; }
+
+.broadcast-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-5) var(--sp-4);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+  flex-shrink: 0;
+}
+
+.broadcast-form-block {
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.6);
+  flex-shrink: 0;
+}
+
+.broadcast-feed-block {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--sp-4) var(--sp-5) var(--sp-6);
+}
+
+@media (max-width: 480px) {
+  .broadcast-drawer { width: 100vw; border-radius: 0; }
+  .fab-btn { bottom: 20px; right: 20px; }
+}
