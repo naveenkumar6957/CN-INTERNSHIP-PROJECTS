@@ -8,13 +8,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{% static 'css/tokens.css' %}" />
-  <link rel="stylesheet" href="{% static 'css/app.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v=4" />
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=4" />
   <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
   <script src="https://unpkg.com/alpinejs@3.14.8/dist/cdn.min.js" defer></script>
-  <script src="{% static 'js/app.js' %}" defer></script>
+  <script src="{% static 'js/app.js' %}?v=4" defer></script>
 </head>
 <body data-role="{{ user_role|default:'volunteer' }}" class="vc-body" hx-indicator="#htmx-progress">
+  <script>
+    (function() {
+      var t = localStorage.getItem('theme') || 'dark';
+      document.body.setAttribute('data-theme', (t === 'black' || t === 'light') ? t : 'dark');
+    })();
+  </script>
   <div class="smoky-bg" aria-hidden="true">
     <div class="smoke-blob smoke-1"></div>
     <div class="smoke-blob smoke-2"></div>
@@ -89,6 +95,10 @@
       </div>
     </div>
   </header>
+  {% else %}
+  <div style="position: fixed; top: 16px; right: 20px; z-index: 60;">
+    <button id="theme-toggle" type="button" class="btn-secondary glass-panel" style="padding: 8px 14px; border-radius: 999px;">🌓 Theme</button>
+  </div>
   {% endif %}
 
   <main id="main-content" class="vc-main">
@@ -101,7 +111,7 @@
     {% include "partials/command_palette.html" %}
     {% include "partials/broadcast_widget.html" %}
   {% endif %}
-  <script src="{% static 'js/particles.js' %}"></script>
+  <script src="{% static 'js/particles.js' %}?v=4"></script>
 </body>
 </html>
 

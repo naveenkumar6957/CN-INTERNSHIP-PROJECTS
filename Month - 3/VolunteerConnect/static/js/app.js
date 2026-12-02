@@ -150,20 +150,40 @@
   setInterval(updateFreshnessUI, 1000);
 })();
 
-function setTheme(theme) {
-  document.body.setAttribute("data-theme", theme);
-  localStorage.setItem("theme", theme);
+function getThemeLabel(theme) {
+  if (theme === "black") return "✨ Black";
+  if (theme === "light") return "☀️ Light";
+  return "🌙 Dark";
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function setTheme(theme) {
+  const valid = theme === "black" || theme === "light" ? theme : "dark";
+  document.body.setAttribute("data-theme", valid);
+  localStorage.setItem("theme", valid);
+  const toggleBtn = document.getElementById("theme-toggle");
+  if (toggleBtn) {
+    toggleBtn.textContent = getThemeLabel(valid);
+  }
+}
+
+function initThemeSwitcher() {
   const savedTheme = localStorage.getItem("theme") || "dark";
   setTheme(savedTheme);
   const toggleBtn = document.getElementById("theme-toggle");
-  if (toggleBtn) {
+  if (toggleBtn && !toggleBtn.dataset.themeBound) {
+    toggleBtn.dataset.themeBound = "1";
     toggleBtn.addEventListener("click", () => {
-      const current = document.body.getAttribute("data-theme");
+      const current = document.body.getAttribute("data-theme") || "dark";
       const next = current === "dark" ? "black" : (current === "black" ? "light" : "dark");
       setTheme(next);
     });
   }
-});
+}
+
+window.setTheme = setTheme;
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initThemeSwitcher);
+} else {
+  initThemeSwitcher();
+}

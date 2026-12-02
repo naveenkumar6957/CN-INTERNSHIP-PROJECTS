@@ -2,8 +2,10 @@
 {% load static %}
 {% block title %}Sign In · VolunteerConnect{% endblock %}
 {% block content %}
-<div class="auth-center-wrap" style="display: flex; justify-content: center; align-items: center; min-height: 80vh; padding: var(--sp-4);">
-  <div class="auth-card glass-panel" style="max-width: 440px; width: 100%; padding: var(--sp-8); border-radius: var(--radius-xl); box-shadow: var(--shadow-xl);">
+<div class="auth-center-wrap">
+  <div class="auth-shell">
+    {% include "partials/auth_carousel.html" %}
+    <div class="auth-card glass-panel" style="display: flex; flex-direction: column; justify-content: center;">
     <div style="text-align: center; margin-bottom: var(--sp-6);">
       <div class="logo-mark" style="margin: 0 auto var(--sp-3);">VC</div>
       <h1 class="auth-card-title" style="font-size: 1.75rem; margin-bottom: var(--sp-2);">Sign in to your roster</h1>
@@ -30,6 +32,7 @@
 
     <div style="margin-top: var(--sp-6); text-align: center;">
       <p class="mono-xs">Don't have an account? <a href="{% url 'accounts:signup' %}" style="color: var(--brand-500); font-weight: 600; text-decoration: underline;">Create an account</a></p>
+    </div>
     </div>
   </div>
 </div>

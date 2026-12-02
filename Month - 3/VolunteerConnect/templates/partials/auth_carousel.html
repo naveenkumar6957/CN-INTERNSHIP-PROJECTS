@@ -1,0 +1,67 @@
+{% load static %}
+<aside class="auth-carousel glass-panel"
+       aria-label="VolunteerConnect highlights"
+       x-data="{
+         active: 0,
+         paused: false,
+         slides: [
+           {
+             src: '{% static 'img/auth-slide-1.jpg' %}',
+             alt: 'Community volunteers welcoming festival attendees',
+             kicker: 'Live Shift Coordination',
+             title: 'Show up ready for every community moment',
+             copy: 'Claim open shifts with zero double-bookings, instant zone updates, and real-time capacity rings.'
+           },
+           {
+             src: '{% static 'img/auth-slide-2.jpg' %}',
+             alt: 'Event organizers and zone leads coordinating shift schedules',
+             kicker: 'Organizer Command Hub',
+             title: 'Balance zones & live fill rates effortlessly',
+             copy: 'Monitor active rosters, broadcast instant alerts, and adjust shift capacities in real time.'
+           },
+           {
+             src: '{% static 'img/auth-slide-3.jpg' %}',
+             alt: 'Volunteer crew organizing event kits together at dusk',
+             kicker: 'Team Impact',
+             title: 'Built for crews who move fast together',
+             copy: 'From check-in tents to relief hubs, keep every volunteer connected and every shift covered.'
+           }
+         ],
+         next() { this.active = (this.active + 1) % this.slides.length; },
+         prev() { this.active = (this.active - 1 + this.slides.length) % this.slides.length; },
+         init() {
+           setInterval(() => { if (!this.paused && !document.hidden) this.next(); }, 4500);
+         }
+       }"
+       @mouseenter="paused = true"
+       @mouseleave="paused = false">
+
+  <template x-for="(slide, idx) in slides" :key="idx">
+    <div class="auth-carousel-slide" :class="{ 'is-active': active === idx }">
+      <img :src="slide.src" :alt="slide.alt" />
+      <div class="auth-carousel-scrim"></div>
+    </div>
+  </template>
+
+  <div class="auth-carousel-overlay">
+    <span class="auth-carousel-kicker" x-text="slides[active].kicker"></span>
+    <h2 class="auth-carousel-heading" x-text="slides[active].title"></h2>
+    <p class="auth-carousel-copy" x-text="slides[active].copy"></p>
+
+    <div class="auth-carousel-controls">
+      <div class="auth-carousel-dots" role="tablist" aria-label="Carousel slides">
+        <template x-for="(slide, idx) in slides" :key="idx">
+          <button type="button"
+                  class="auth-carousel-dot"
+                  :class="{ 'is-active': active === idx }"
+                  :aria-label="'Slide ' + (idx + 1)"
+                  @click="active = idx"></button>
+        </template>
+      </div>
+      <div class="auth-carousel-arrows">
+        <button type="button" class="auth-carousel-arrow" aria-label="Previous slide" @click="prev()">‹</button>
+        <button type="button" class="auth-carousel-arrow" aria-label="Next slide" @click="next()">›</button>
+      </div>
+    </div>
+  </div>
+</aside>
