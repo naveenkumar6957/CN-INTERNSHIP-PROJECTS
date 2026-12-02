@@ -10,7 +10,7 @@
     </div>
   </div>
 
-<form method="get" action="{% url 'shifts:discover' %}" class="filter-bar">
+<form method="get" action="{% url 'shifts:discover' %}" class="filter-bar glass-panel">
   <input type="search" name="q" value="{{ q }}" placeholder="Search shifts, events, or zones…" class="input filter-search" aria-label="Search shifts" />
   <div class="zone-chips" role="group" aria-label="Filter by zone">
     <a href="{% url 'shifts:discover' %}" class="chip {% if not selected_zone %}is-active{% endif %}">All zones</a>

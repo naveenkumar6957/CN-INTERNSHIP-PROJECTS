@@ -46,6 +46,7 @@ def organizer_dashboard_view(request):
             "conflicts_caught": conflicts_caught,
             "ticker_logs": ticker_logs,
             "announcements": announcements,
+            "announcements_for_user": Announcement.objects.all().order_by("-created_at")[:5],
             "last_update": timezone.now(),
         },
     )

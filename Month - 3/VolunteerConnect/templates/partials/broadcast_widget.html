@@ -62,18 +62,18 @@
 
     <!-- Feed -->
     <div class="broadcast-feed-block">
-      <div class="mono-xs" style="color: var(--teal-700); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--sp-3);">Recent Broadcasts</div>
+      <div class="mono-xs" style="color: var(--brand-500); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--sp-3);">Recent Broadcasts</div>
       {% with broadcasts=request.user.announcements.all|slice:":5" %}
         {% if broadcasts %}
           <div class="stack-2">
             {% for b in broadcasts %}
-              <div style="padding: var(--sp-3); background: rgba(255,255,255,0.6); border-radius: 10px; border: 1px solid rgba(255,255,255,0.5);">
+              <div class="glass-panel" style="padding: var(--sp-3); background: rgba(255,255,255,0.05); border-radius: 10px; border: 1px solid rgba(255,255,255,0.08);">
                 <div style="display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2);">
-                  <strong style="font-size: 0.88rem; color: var(--slate-900);">{{ b.title }}</strong>
-                  <span class="mono-xs" style="color: var(--slate-400); flex-shrink: 0;">{{ b.created_at|date:"M j H:i" }}</span>
+                  <strong style="font-size: 0.88rem; color: #F8FAFC;">{{ b.title }}</strong>
+                  <span class="mono-xs" style="color: #94A3B8; flex-shrink: 0;">{{ b.created_at|date:"M j H:i" }}</span>
                 </div>
-                <p style="margin: 4px 0 4px; font-size: 0.83rem; color: var(--slate-700);">{{ b.body }}</p>
-                <span class="mono-xs" style="color: var(--slate-400);">by {{ b.created_by.username }}</span>
+                <p style="margin: 4px 0 4px; font-size: 0.83rem; color: #CBD5E1;">{{ b.body }}</p>
+                <span class="mono-xs" style="color: #94A3B8;">by {{ b.created_by.username }}</span>
               </div>
             {% endfor %}
           </div>

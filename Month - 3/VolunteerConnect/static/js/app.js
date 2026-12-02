@@ -148,9 +148,22 @@
   });
 
   setInterval(updateFreshnessUI, 1000);
-
-  /* Parallax body background on scroll */
-  window.addEventListener('scroll', function () {
-    document.body.style.backgroundPositionY = (window.scrollY * 0.4) + 'px';
-  });
 })();
+
+function setTheme(theme) {
+  document.body.setAttribute("data-theme", theme);
+  localStorage.setItem("theme", theme);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const savedTheme = localStorage.getItem("theme") || "dark";
+  setTheme(savedTheme);
+  const toggleBtn = document.getElementById("theme-toggle");
+  if (toggleBtn) {
+    toggleBtn.addEventListener("click", () => {
+      const current = document.body.getAttribute("data-theme");
+      const next = current === "dark" ? "black" : (current === "black" ? "light" : "dark");
+      setTheme(next);
+    });
+  }
+});

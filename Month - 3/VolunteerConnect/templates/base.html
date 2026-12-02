@@ -14,7 +14,13 @@
   <script src="https://unpkg.com/alpinejs@3.14.8/dist/cdn.min.js" defer></script>
   <script src="{% static 'js/app.js' %}" defer></script>
 </head>
-<body data-role="{{ user_role|default:'volunteer' }}" class="vc-body" hx-indicator="#htmx-progress" style="background-image: url('{{ user_bg_image }}');">
+<body data-role="{{ user_role|default:'volunteer' }}" class="vc-body" hx-indicator="#htmx-progress">
+  <div class="smoky-bg" aria-hidden="true">
+    <div class="smoke-blob smoke-1"></div>
+    <div class="smoke-blob smoke-2"></div>
+    <div class="smoke-blob smoke-3"></div>
+  </div>
+  <canvas id="particle-canvas" aria-hidden="true"></canvas>
   <div id="htmx-progress" class="htmx-progress-bar" aria-hidden="true">
     <div class="htmx-progress-indicator"></div>
   </div>
@@ -70,6 +76,8 @@
           {% include "partials/live_pill.html" with seconds_ago=0 %}
         </div>
 
+        <button id="theme-toggle" type="button" class="btn-secondary" style="padding: 8px 12px; border-radius: 8px;">🌓 Theme</button>
+
         <button type="button" class="btn btn-ghost btn-sm" @click="$dispatch('open-palette')" aria-label="Open command palette">
           <kbd class="kbd">⌘K</kbd>
         </button>
@@ -93,6 +101,7 @@
     {% include "partials/command_palette.html" %}
     {% include "partials/broadcast_widget.html" %}
   {% endif %}
+  <script src="{% static 'js/particles.js' %}"></script>
 </body>
 </html>
 
