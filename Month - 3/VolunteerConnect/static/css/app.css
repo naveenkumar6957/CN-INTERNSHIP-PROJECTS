@@ -133,6 +133,11 @@
   100% { transform: translate(-5%, -10%) scale(0.9); }
 }
 
+@keyframes drawerEnter {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
 /* Smoky Color Spreading Background (Bright Mode) */
 .smoky-bg {
   position: fixed;
@@ -673,10 +678,23 @@ select option { background-color: #0F172A; color: #F8FAFC; }
   border-left: 1px solid var(--glass-border);
   color: var(--text-main); height: 100%; padding: var(--sp-6); overflow-y: auto;
   box-shadow: -8px 0 32px rgba(0, 0, 0, 0.35);
+  animation: drawerEnter 0.28s var(--ease-out) both;
 }
 .drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--sp-4); }
 .drawer-head h2 { margin: 0; color: var(--text-main); }
 .drawer-foot { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-4); }
+.form-error {
+  padding: var(--sp-3);
+  color: var(--danger);
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: var(--r-sm);
+  font-size: 0.9rem;
+}
+.field-help { color: var(--text-muted); font-size: 0.8rem; }
+.event-form-shell { max-width: 720px; margin: 0 auto; }
+.event-form { padding: var(--sp-6); }
+.event-form .errorlist { color: var(--danger); margin: 0; padding-left: var(--sp-4); font-size: 0.85rem; }
 
 .capacity-lock-box {
   background: var(--surface-hover); padding: var(--sp-3);

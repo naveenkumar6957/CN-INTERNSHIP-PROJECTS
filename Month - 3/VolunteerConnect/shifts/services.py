@@ -400,8 +400,18 @@ def update_shift(actor, shift_id: int, **fields) -> ServiceResult:
     if not _can_manage_shift(actor, shift.event):
         return ServiceResult(ok=False, message="Forbidden: you cannot edit this shift.", status_code=403)
 
+    new_event = fields.get("event") or shift.event
+    if not _can_manage_shift(actor, new_event):
+        return ServiceResult(
+            ok=False,
+            message="Forbidden: you cannot move this shift to that event.",
+            status_code=403,
+        )
+
     old_state = {
         "title": shift.title,
+        "event_id": shift.event_id,
+        "zone_id": shift.zone_id,
         "capacity": shift.capacity,
         "status": shift.status,
         "start_at": shift.start_at.isoformat(),
@@ -425,7 +435,7 @@ def update_shift(actor, shift_id: int, **fields) -> ServiceResult:
             )
             return ServiceResult(ok=False, message=reason, status_code=400, shift=shift, audit_log=log)
 
-    for key in ("title", "start_at", "end_at", "capacity", "status", "zone"):
+    for key in ("title", "event", "zone", "start_at", "end_at", "capacity", "status"):
         if key in fields and fields[key] is not None:
             setattr(shift, key, fields[key])
 
@@ -448,6 +458,8 @@ def update_shift(actor, shift_id: int, **fields) -> ServiceResult:
     shift.save()
     new_state = {
         "title": shift.title,
+        "event_id": shift.event_id,
+        "zone_id": shift.zone_id,
         "capacity": shift.capacity,
         "status": shift.status,
         "start_at": shift.start_at.isoformat(),

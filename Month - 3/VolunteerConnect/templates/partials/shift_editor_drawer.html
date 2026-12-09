@@ -7,11 +7,28 @@
 
     <form method="post"
           action="{% if shift %}{% url 'shifts:shift_edit_save' shift.pk %}{% else %}{% url 'shifts:shift_create_save' %}{% endif %}"
+          hx-post="{% if shift %}{% url 'shifts:shift_edit_save' shift.pk %}{% else %}{% url 'shifts:shift_create_save' %}{% endif %}"
+          hx-target="#drawer-slot"
+          hx-swap="innerHTML"
           class="stack-4"
           x-data="{
+            eventId: '{{ event_value|default:'' }}',
             enrolled: {{ enrolled|default:0 }},
-            cap: {{ shift.capacity|default:6 }},
+            cap: {{ capacity_value|default:6 }},
             hint: '',
+            filterZones() {
+              const zoneSelect = this.$refs.zoneSelect;
+              const options = Array.from(zoneSelect.options).filter(option => option.value);
+              options.forEach(option => {
+                option.hidden = option.dataset.eventId !== String(this.eventId);
+                option.disabled = option.hidden;
+              });
+              const current = zoneSelect.options[zoneSelect.selectedIndex];
+              if (!current || current.hidden || !current.value) {
+                const firstAvailable = options.find(option => !option.hidden);
+                zoneSelect.value = firstAvailable ? firstAvailable.value : '';
+              }
+            },
             enforceLock(val) {
               const n = parseInt(val, 10) || 1;
               if (n < this.enrolled) {
@@ -22,43 +39,52 @@
                 this.cap = n;
               }
             }
-          }">
+          }"
+          x-init="$nextTick(() => filterZones())">
       {% csrf_token %}
-      {% if not shift %}
-      <div class="field">
-        <label class="label" for="id_event">Event</label>
-        <select id="id_event" name="event_id" class="input" required>
-          {% for ev in events %}
-            <option value="{{ ev.pk }}">{{ ev.title }}</option>
-          {% endfor %}
-        </select>
-      </div>
+      {% if form_error %}
+        <div class="form-error" role="alert">{{ form_error }}</div>
       {% endif %}
 
       <div class="field">
+        <label class="label" for="id_event">Event</label>
+        <select id="id_event" name="event_id" class="input" x-model="eventId" @change="filterZones()" required>
+          <option value="">Choose an event</option>
+          {% for ev in events %}
+            <option value="{{ ev.pk }}" {% if event_value|stringformat:"s" == ev.pk|stringformat:"s" %}selected{% endif %}>{{ ev.title }}</option>
+          {% endfor %}
+        </select>
+        {% if not events %}
+          <span class="field-help">Create an event and its first zone before adding shifts.</span>
+          <a class="btn btn-secondary btn-sm" href="{% url 'shifts:event_new' %}">Create event</a>
+        {% endif %}
+      </div>
+
+      <div class="field">
         <label class="label" for="id_zone">Zone</label>
-        <select id="id_zone" name="zone_id" class="input" required>
+        <select id="id_zone" name="zone_id" class="input" x-ref="zoneSelect" required>
+          <option value="">Choose a zone</option>
           {% for z in zones %}
-            <option value="{{ z.pk }}" {% if shift and shift.zone_id == z.pk %}selected{% endif %}>{{ z.name }} ({{ z.event.title }})</option>
+            <option value="{{ z.pk }}" data-event-id="{{ z.event_id }}" {% if zone_value|stringformat:"s" == z.pk|stringformat:"s" %}selected{% endif %}>{{ z.name }} ({{ z.event.title }})</option>
           {% endfor %}
         </select>
       </div>
 
       <div class="field">
         <label class="label" for="id_title">Shift Title</label>
-        <input id="id_title" name="title" type="text" class="input" required value="{{ shift.title|default:'' }}" />
+        <input id="id_title" name="title" type="text" class="input" required value="{% if form_values.title %}{{ form_values.title }}{% elif shift %}{{ shift.title }}{% endif %}" />
       </div>
 
       <div class="grid-2">
         <div class="field">
           <label class="label" for="id_start_at">Start</label>
           <input id="id_start_at" name="start_at" type="datetime-local" class="input" required
-                 value="{% if shift %}{{ shift.start_at|date:'Y-m-d\TH:i' }}{% endif %}" />
+                 value="{{ form_values.start_at|default:'' }}{% if not form_values.start_at and shift %}{{ shift.start_at|date:'Y-m-d\TH:i' }}{% endif %}" />
         </div>
         <div class="field">
           <label class="label" for="id_end_at">End</label>
           <input id="id_end_at" name="end_at" type="datetime-local" class="input" required
-                 value="{% if shift %}{{ shift.end_at|date:'Y-m-d\TH:i' }}{% endif %}" />
+                 value="{{ form_values.end_at|default:'' }}{% if not form_values.end_at and shift %}{{ shift.end_at|date:'Y-m-d\TH:i' }}{% endif %}" />
         </div>
       </div>
 
@@ -70,6 +96,7 @@
         <div class="cap-slider-row">
           <input type="range" min="1" max="30" :value="cap" @input="enforceLock($event.target.value)" aria-label="Capacity slider" />
           <input id="id_cap_num" name="capacity" type="number" min="1" max="200" class="input input-sm mono"
+                 value="{{ form_values.capacity|default:capacity_value|default:6 }}"
                  x-model="cap" @change="enforceLock($event.target.value)" />
         </div>
         <p class="cap-lock-hint" x-show="hint" x-text="hint" role="alert"></p>
@@ -79,7 +106,7 @@
         <label class="label" for="id_status">Status</label>
         <select id="id_status" name="status" class="input">
           {% for val, label in statuses %}
-            <option value="{{ val }}" {% if shift and shift.status == val %}selected{% endif %}>{{ label }}</option>
+            <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
       </div>

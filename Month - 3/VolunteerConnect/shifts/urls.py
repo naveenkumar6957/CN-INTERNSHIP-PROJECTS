@@ -12,6 +12,7 @@ urlpatterns = [
     path("signups/<int:signup_id>/withdraw/", volunteer.withdraw_signup_view, name="withdraw_signup"),
     path("my-schedule/", volunteer.my_schedule_view, name="my_schedule"),
     path("organizer/", organizer.organizer_dashboard_view, name="organizer_dashboard"),
+    path("organizer/events/new/", organizer.event_create_view, name="event_new"),
     path("organizer/shifts/new/", organizer.shift_editor_drawer_view, name="shift_new"),
     path("organizer/shifts/<int:shift_id>/edit/", organizer.shift_editor_drawer_view, name="shift_edit"),
     path("organizer/shifts/save/", organizer.shift_save_view, name="shift_create_save"),

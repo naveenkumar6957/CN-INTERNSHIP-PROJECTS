@@ -9,6 +9,7 @@
       <p class="page-sub">Manage shift capacity, monitor live fill rates, and post zone announcements.</p>
     </div>
     <div class="head-actions">
+      <a href="{% url 'shifts:event_new' %}" class="btn btn-ghost">+ Create event</a>
       <button type="button"
               class="btn btn-primary"
               hx-get="{% url 'shifts:shift_new' %}"
@@ -78,7 +79,12 @@
       {% else %}
       <div class="empty-state">
         <h3>No shifts yet</h3>
-        <p>Create your first shift to start accepting volunteer signups.</p>
+        {% if events %}
+          <p>Create your first shift to start accepting volunteer signups.</p>
+        {% else %}
+          <p>Start by creating an event and its first zone. You can add shifts as soon as it is ready.</p>
+          <a href="{% url 'shifts:event_new' %}" class="btn btn-primary">Create your first event</a>
+        {% endif %}
       </div>
       {% endif %}
     </section>

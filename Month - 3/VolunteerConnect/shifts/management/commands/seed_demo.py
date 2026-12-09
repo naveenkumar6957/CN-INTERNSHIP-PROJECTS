@@ -9,14 +9,15 @@ from shifts.models import Announcement, AuditLog, Event, Shift, Signup, Zone
 
 
 class Command(BaseCommand):
-    help = "Idempotently seed synthetic demo data for VolunteerConnect – Live Shift Planner"
+    help = "Idempotently seed demo users and ten events for the next two days"
 
     @transaction.atomic
     def handle(self, *args, **options):
         now = timezone.now().replace(minute=0, second=0, microsecond=0)
         today = now.date()
 
-        hashed_pw = make_password("demo-password-123")
+        demo_password = "volunteer123"
+        hashed_pw = make_password(demo_password)
 
         def upsert_user(username, first_name, last_name, role):
             user, created = User.objects.get_or_create(
@@ -34,6 +35,10 @@ class Command(BaseCommand):
             if profile.role != role:
                 profile.role = role
                 profile.save(update_fields=["role"])
+            user.set_password(demo_password)
+            user.is_staff = role == UserProfile.Role.ADMIN
+            user.is_superuser = role == UserProfile.Role.ADMIN
+            user.save(update_fields=["password", "is_staff", "is_superuser"])
             return user
 
         admin_user = upsert_user("admin1", "Asha", "Nair", UserProfile.Role.ADMIN)
@@ -61,26 +66,33 @@ class Command(BaseCommand):
         ]
         self.stdout.write("Seeded users...")
 
-        ev1, _ = Event.objects.get_or_create(
-            title="City Food & Relief Drive",
-            defaults={
-                "description": "Weekend community kitchen, parcel packing, and neighborhood dispatch.",
-                "start_date": today,
-                "end_date": today + timedelta(days=5),
-                "location_text": "Civic Center Hall A",
-                "created_by": org1,
-            },
-        )
-        ev2, _ = Event.objects.get_or_create(
-            title="Riverfront Cleanup & Tree Care",
-            defaults={
-                "description": "Guided shoreline cleanup, sorting station, and sapling watering.",
-                "start_date": today + timedelta(days=1),
-                "end_date": today + timedelta(days=7),
-                "location_text": "East Riverfront Park",
-                "created_by": org2,
-            },
-        )
+        event_specs = [
+            ("City Food & Relief Drive", "Community kitchen, parcel packing, and neighborhood dispatch.", "Civic Center Hall A", org1),
+            ("Riverfront Cleanup & Tree Care", "Guided shoreline cleanup, sorting station, and sapling watering.", "East Riverfront Park", org2),
+            ("Neighborhood Pantry Support", "Prepare and distribute grocery boxes for local families.", "Westside Community Center", org1),
+            ("Community Garden Volunteer Day", "Tend shared garden beds and prepare seedlings.", "Maple Street Garden", org2),
+            ("Accessible Arts Workshop", "Welcome guests and support inclusive creative workshops.", "Riverside Arts Hall", org1),
+            ("Senior Center Social", "Help host activities and serve refreshments.", "Oakview Senior Center", org2),
+            ("Library Reading Festival", "Support family activities and the community book exchange.", "Central Library", org1),
+            ("Park Trail Care", "Maintain walking trails and plant native flowers.", "Pinecrest Park", org2),
+            ("Community Health Fair", "Guide visitors and help event teams stay organized.", "Northside Clinic", org1),
+            ("Winter Clothing Drive", "Sort donations and help neighbors find warm clothing.", "Market Square Hall", org2),
+        ]
+        seeded_events = {}
+        for index, (title, description, location, organizer) in enumerate(event_specs, start=1):
+            event, _ = Event.objects.update_or_create(
+                title=title,
+                defaults={
+                    "description": description,
+                    "start_date": today + timedelta(days=1),
+                    "end_date": today + timedelta(days=2),
+                    "location_text": location,
+                    "created_by": organizer,
+                },
+            )
+            seeded_events[index] = event
+        ev1, ev2 = seeded_events[1], seeded_events[2]
+        self.stdout.write("Seeded 10 upcoming demo events...")
 
         zone_specs = [
             (ev1, "Kitchen", "Meal prep and hot packaging.", zlead1, Zone.ColorToken.TEAL),
@@ -89,6 +101,16 @@ class Command(BaseCommand):
             (ev2, "North Bank", "Shoreline debris collection.", zlead2, Zone.ColorToken.BLUE),
             (ev2, "Sorting Hub", "Recyclables and compost separation.", zlead1, Zone.ColorToken.LIME),
             (ev2, "First Aid & Hydration", "Water refill and shade tent.", zlead2, Zone.ColorToken.ROSE),
+            *[
+                (
+                    seeded_events[index],
+                    f"Volunteer Crew {index:02d}",
+                    f"Volunteer support team for {seeded_events[index].title}.",
+                    zlead1 if index % 2 else zlead2,
+                    list(Zone.ColorToken)[(index - 1) % len(Zone.ColorToken)],
+                )
+                for index in range(3, 11)
+            ],
         ]
         zones = {}
         for ev, name, desc, lead, color in zone_specs:
@@ -100,27 +122,41 @@ class Command(BaseCommand):
             zones[name] = z
 
         base_day = now + timedelta(days=1)
+        second_day = base_day + timedelta(days=1)
         shift_specs = [
-            # 14 shifts: mix of published, draft, cancelled, some full, deliberate overlap pair
+            # Existing sample shifts remain inside the two-day event window on every seed run.
             (ev1, zones["Kitchen"], "Kitchen · Shift A", base_day.replace(hour=9), base_day.replace(hour=11), 6, Shift.Status.PUBLISHED, org1),
             (ev1, zones["Kitchen"], "Kitchen · Shift B", base_day.replace(hour=11), base_day.replace(hour=13), 5, Shift.Status.PUBLISHED, org1),
             (ev1, zones["Packing Bay"], "Packing · Overlap Morning", base_day.replace(hour=10), base_day.replace(hour=12), 4, Shift.Status.PUBLISHED, org1),
             (ev1, zones["Packing Bay"], "Packing · Afternoon", base_day.replace(hour=14), base_day.replace(hour=17), 6, Shift.Status.PUBLISHED, org1),
             (ev1, zones["Dispatch Desk"], "Dispatch · Early Check-in", base_day.replace(hour=8), base_day.replace(hour=10), 3, Shift.Status.PUBLISHED, org1),
-            (ev1, zones["Dispatch Desk"], "Dispatch · Evening Close", (base_day + timedelta(days=1)).replace(hour=16), (base_day + timedelta(days=1)).replace(hour=19), 4, Shift.Status.PUBLISHED, org1),
-            (ev1, zones["Kitchen"], "Kitchen · Day 2 Prep", (base_day + timedelta(days=1)).replace(hour=9), (base_day + timedelta(days=1)).replace(hour=12), 8, Shift.Status.DRAFT, org1),
-            (ev1, zones["Packing Bay"], "Packing · Cancelled Rain Slot", (base_day + timedelta(days=2)).replace(hour=10), (base_day + timedelta(days=2)).replace(hour=12), 5, Shift.Status.CANCELLED, org1),
-            (ev2, zones["North Bank"], "North Bank · Sweep 1", (base_day + timedelta(days=1)).replace(hour=8), (base_day + timedelta(days=1)).replace(hour=11), 5, Shift.Status.PUBLISHED, org2),
-            (ev2, zones["North Bank"], "North Bank · Sweep 2", (base_day + timedelta(days=2)).replace(hour=9), (base_day + timedelta(days=2)).replace(hour=12), 6, Shift.Status.PUBLISHED, org2),
-            (ev2, zones["Sorting Hub"], "Sorting · Morning Crew", (base_day + timedelta(days=1)).replace(hour=10), (base_day + timedelta(days=1)).replace(hour=13), 4, Shift.Status.PUBLISHED, org2),
-            (ev2, zones["Sorting Hub"], "Sorting · Afternoon Crew", (base_day + timedelta(days=2)).replace(hour=13), (base_day + timedelta(days=2)).replace(hour=16), 5, Shift.Status.PUBLISHED, org2),
-            (ev2, zones["First Aid & Hydration"], "Hydration · Station A", (base_day + timedelta(days=1)).replace(hour=9), (base_day + timedelta(days=1)).replace(hour=13), 3, Shift.Status.PUBLISHED, org2),
-            (ev2, zones["First Aid & Hydration"], "Hydration · Draft Backup", (base_day + timedelta(days=3)).replace(hour=9), (base_day + timedelta(days=3)).replace(hour=12), 4, Shift.Status.DRAFT, org2),
+            (ev1, zones["Dispatch Desk"], "Dispatch · Evening Close", second_day.replace(hour=16), second_day.replace(hour=19), 4, Shift.Status.PUBLISHED, org1),
+            (ev1, zones["Kitchen"], "Kitchen · Day 2 Prep", second_day.replace(hour=9), second_day.replace(hour=12), 8, Shift.Status.DRAFT, org1),
+            (ev1, zones["Packing Bay"], "Packing · Cancelled Rain Slot", second_day.replace(hour=10), second_day.replace(hour=12), 5, Shift.Status.CANCELLED, org1),
+            (ev2, zones["North Bank"], "North Bank · Sweep 1", second_day.replace(hour=8), second_day.replace(hour=11), 5, Shift.Status.PUBLISHED, org2),
+            (ev2, zones["North Bank"], "North Bank · Sweep 2", second_day.replace(hour=9), second_day.replace(hour=12), 6, Shift.Status.PUBLISHED, org2),
+            (ev2, zones["Sorting Hub"], "Sorting · Morning Crew", second_day.replace(hour=10), second_day.replace(hour=13), 4, Shift.Status.PUBLISHED, org2),
+            (ev2, zones["Sorting Hub"], "Sorting · Afternoon Crew", second_day.replace(hour=13), second_day.replace(hour=16), 5, Shift.Status.PUBLISHED, org2),
+            (ev2, zones["First Aid & Hydration"], "Hydration · Station A", second_day.replace(hour=9), second_day.replace(hour=13), 3, Shift.Status.PUBLISHED, org2),
+            (ev2, zones["First Aid & Hydration"], "Hydration · Draft Backup", second_day.replace(hour=14), second_day.replace(hour=17), 4, Shift.Status.DRAFT, org2),
+            *[
+                (
+                    seeded_events[index],
+                    zones[f"Volunteer Crew {index:02d}"],
+                    f"Community Crew · Event {index:02d}",
+                    (base_day if index % 2 else second_day).replace(hour=9 + index % 4),
+                    (base_day if index % 2 else second_day).replace(hour=11 + index % 4),
+                    8,
+                    Shift.Status.PUBLISHED,
+                    org1 if index % 2 else org2,
+                )
+                for index in range(3, 11)
+            ],
         ]
 
         shifts = {}
         for ev, zn, title, s_at, e_at, cap, status, creator in shift_specs:
-            sh, _ = Shift.objects.get_or_create(
+            sh, _ = Shift.objects.update_or_create(
                 event=ev,
                 zone=zn,
                 title=title,

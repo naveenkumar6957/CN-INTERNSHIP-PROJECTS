@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from accounts.models import UserProfile
 from shifts.models import AuditLog, Event, Shift, Signup, Zone
-from shifts.services import claim_seat, set_capacity, withdraw
+from shifts.services import claim_seat, set_capacity, update_shift, withdraw
 
 from .helpers import make_event, make_shift, make_user, make_zone
 
@@ -326,4 +326,139 @@ class Test12AnonymousRedirected(TestCase):
         resp = self.client.get(reverse("shifts:organizer_dashboard"))
         assert resp.status_code == 302
         assert "/accounts/login/" in resp["Location"]
+
+
+class TestShiftEditorWorkflows(TestCase):
+    def setUp(self):
+        self.org = make_user("org_shift_editor", UserProfile.Role.ORGANIZER)
+        self.admin = make_user("admin_shift_editor", UserProfile.Role.ADMIN)
+        self.volunteer = make_user("vol_shift_editor", UserProfile.Role.VOLUNTEER)
+        self.event = make_event(self.org)
+        self.zone = make_zone(self.event, name="Main Crew")
+        self.client = Client(HTTP_HOST="localhost")
+
+    def test_organizer_can_create_shift_from_available_event_and_zone(self):
+        self.client.login(username=self.org.username, password="pass")
+        editor = self.client.get(reverse("shifts:shift_new"))
+        self.assertContains(editor, f'value="{self.event.pk}"')
+        self.assertContains(editor, f'{self.zone.name} ({self.event.title})')
+
+        start = timezone.localdate() + timedelta(days=1)
+        response = self.client.post(
+            reverse("shifts:shift_create_save"),
+            {
+                "event_id": self.event.pk,
+                "zone_id": self.zone.pk,
+                "title": "Welcome volunteers",
+                "start_at": f"{start.isoformat()}T10:00",
+                "end_at": f"{start.isoformat()}T12:00",
+                "capacity": "8",
+                "status": Shift.Status.PUBLISHED,
+            },
+        )
+
+        self.assertRedirects(response, reverse("shifts:organizer_dashboard"))
+        self.assertTrue(
+            Shift.objects.filter(
+                event=self.event,
+                zone=self.zone,
+                title="Welcome volunteers",
+                created_by=self.org,
+            ).exists()
+        )
+
+    def test_admin_can_edit_shift_and_move_it_to_another_event(self):
+        other_event = Event.objects.create(
+            title="Second event",
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=3),
+            created_by=self.org,
+        )
+        other_zone = make_zone(other_event, name="Second crew")
+        shift = make_shift(self.event, self.zone, self.org)
+        self.client.login(username=self.admin.username, password="pass")
+
+        editor = self.client.get(reverse("shifts:shift_edit", args=[shift.pk]))
+        self.assertContains(editor, f'value="{self.event.pk}"')
+        self.assertContains(editor, f'{other_zone.name} ({other_event.title})')
+
+        start = timezone.localdate() + timedelta(days=1)
+        response = self.client.post(
+            reverse("shifts:shift_edit_save", args=[shift.pk]),
+            {
+                "event_id": other_event.pk,
+                "zone_id": other_zone.pk,
+                "title": "Updated welcome shift",
+                "start_at": f"{start.isoformat()}T10:00",
+                "end_at": f"{start.isoformat()}T12:00",
+                "capacity": "8",
+                "status": Shift.Status.PUBLISHED,
+            },
+        )
+
+        self.assertRedirects(response, reverse("shifts:organizer_dashboard"))
+        shift.refresh_from_db()
+        self.assertEqual(shift.event, other_event)
+        self.assertEqual(shift.zone, other_zone)
+
+    def test_invalid_shift_window_renders_the_form_error(self):
+        shift = make_shift(self.event, self.zone, self.org)
+        self.client.login(username=self.org.username, password="pass")
+        outside_window = timezone.localdate() + timedelta(days=10)
+
+        response = self.client.post(
+            reverse("shifts:shift_edit_save", args=[shift.pk]),
+            {
+                "event_id": self.event.pk,
+                "zone_id": self.zone.pk,
+                "title": shift.title,
+                "start_at": f"{outside_window.isoformat()}T10:00",
+                "end_at": f"{outside_window.isoformat()}T12:00",
+                "capacity": str(shift.capacity),
+                "status": shift.status,
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, "Shift must fall within the event date window.", status_code=400)
+        self.assertContains(response, "id_event", status_code=400)
+
+    def test_organizer_cannot_move_a_shift_to_another_organizers_event(self):
+        other_org = make_user("other_shift_editor", UserProfile.Role.ORGANIZER)
+        other_event = make_event(other_org)
+        other_zone = make_zone(other_event, name="Other crew")
+        shift = make_shift(self.event, self.zone, self.org)
+
+        result = update_shift(
+            self.org,
+            shift.pk,
+            event=other_event,
+            zone=other_zone,
+        )
+
+        self.assertFalse(result.ok)
+        self.assertEqual(result.status_code, 403)
+        shift.refresh_from_db()
+        self.assertEqual(shift.event, self.event)
+
+    def test_event_setup_creates_an_event_and_first_zone(self):
+        self.client.login(username=self.org.username, password="pass")
+        start = timezone.localdate() + timedelta(days=1)
+        response = self.client.post(
+            reverse("shifts:event_new"),
+            {
+                "title": "New volunteer event",
+                "description": "A test event",
+                "start_date": start.isoformat(),
+                "end_date": (start + timedelta(days=1)).isoformat(),
+                "location_text": "Community Hall",
+                "zone_name": "Welcome desk",
+                "zone_description": "Greet arriving volunteers",
+            },
+        )
+
+        self.assertRedirects(response, reverse("shifts:organizer_dashboard"))
+        event = Event.objects.get(title="New volunteer event")
+        self.assertEqual(event.created_by, self.org)
+        self.assertTrue(Zone.objects.filter(event=event, name="Welcome desk").exists())
 

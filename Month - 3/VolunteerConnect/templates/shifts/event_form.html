@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Create event · VolunteerConnect{% endblock %}
+{% block content %}
+<section class="event-form-shell animate-fade-up">
+  <div class="page-head">
+    <div>
+      <a class="breadcrumb" href="{% url 'shifts:organizer_dashboard' %}">← Back to dashboard</a>
+      <h1 class="page-title">Create an event</h1>
+      <p class="page-sub">Set up an event and its first zone, then publish shifts for volunteers.</p>
+    </div>
+  </div>
+
+  <form method="post" class="card glass-panel stack-4 event-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="form-error" role="alert">{{ form.non_field_errors }}</div>
+    {% endif %}
+    <div class="field">
+      <label class="label" for="{{ form.title.id_for_label }}">Event name</label>
+      {{ form.title }}
+      {{ form.title.errors }}
+    </div>
+    <div class="field">
+      <label class="label" for="{{ form.description.id_for_label }}">Description</label>
+      {{ form.description }}
+      {{ form.description.errors }}
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label class="label" for="{{ form.start_date.id_for_label }}">Starts</label>
+        {{ form.start_date }}
+        {{ form.start_date.errors }}
+      </div>
+      <div class="field">
+        <label class="label" for="{{ form.end_date.id_for_label }}">Ends</label>
+        {{ form.end_date }}
+        {{ form.end_date.errors }}
+      </div>
+    </div>
+    <div class="field">
+      <label class="label" for="{{ form.location_text.id_for_label }}">Location</label>
+      {{ form.location_text }}
+      {{ form.location_text.errors }}
+    </div>
+    <div class="field">
+      <label class="label" for="{{ form.zone_name.id_for_label }}">First zone name</label>
+      {{ form.zone_name }}
+      {{ form.zone_name.errors }}
+    </div>
+    <div class="field">
+      <label class="label" for="{{ form.zone_description.id_for_label }}">Zone details</label>
+      {{ form.zone_description }}
+      {{ form.zone_description.errors }}
+    </div>
+    <div class="drawer-foot">
+      <a class="btn btn-ghost" href="{% url 'shifts:organizer_dashboard' %}">Cancel</a>
+      <button type="submit" class="btn btn-primary">Create event &amp; zone</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

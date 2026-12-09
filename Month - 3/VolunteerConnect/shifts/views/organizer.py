@@ -1,4 +1,4 @@
-from datetime import datetime
+from django.db import transaction
 from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -7,6 +7,7 @@ from django.utils.dateparse import parse_datetime
 from django.views.decorators.http import require_POST
 from accounts.decorators import role_required
 from accounts.models import UserProfile, get_user_role
+from shifts.forms import EventSetupForm
 from shifts.models import Announcement, AuditLog, Event, Shift, Signup, Zone
 from shifts.querysets import announcements_for_user, audit_logs_for_user, shifts_for_user, zones_for_user
 from shifts.services import create_announcement, create_shift, set_capacity, update_shift
@@ -74,33 +75,133 @@ def shift_editor_drawer_view(request, shift_id: int | None = None):
             "zones": zones,
             "enrolled": enrolled,
             "statuses": Shift.Status.choices,
+            "form_values": {},
+            "selected_status": shift.status if shift else Shift.Status.DRAFT,
+            "capacity_value": shift.capacity if shift else 6,
+            "event_value": shift.event_id if shift else events.first().pk if events else "",
+            "zone_value": shift.zone_id if shift else "",
         },
     )
 
 
 @role_required(UserProfile.Role.ORGANIZER, UserProfile.Role.ADMIN)
+def event_create_view(request):
+    if request.method == "POST":
+        form = EventSetupForm(request.POST)
+        if form.is_valid():
+            with transaction.atomic():
+                event = Event.objects.create(
+                    title=form.cleaned_data["title"],
+                    description=form.cleaned_data["description"],
+                    start_date=form.cleaned_data["start_date"],
+                    end_date=form.cleaned_data["end_date"],
+                    location_text=form.cleaned_data["location_text"],
+                    created_by=request.user,
+                )
+                Zone.objects.create(
+                    event=event,
+                    name=form.cleaned_data["zone_name"],
+                    description=form.cleaned_data["zone_description"],
+                    color_token=Zone.ColorToken.TEAL,
+                )
+            return redirect("shifts:organizer_dashboard")
+    else:
+        form = EventSetupForm()
+
+    return render(request, "shifts/event_form.html", {"form": form})
+
+
+def _render_shift_editor_error(request, *, events, shift, enrolled, message, status=400):
+    try:
+        capacity_value = int(request.POST.get("capacity", shift.capacity if shift else 6))
+    except (TypeError, ValueError):
+        capacity_value = shift.capacity if shift else 6
+    context = {
+        "shift": shift,
+        "events": events,
+        "zones": Zone.objects.filter(event__in=events).select_related("event"),
+        "enrolled": enrolled,
+        "statuses": Shift.Status.choices,
+        "form_values": request.POST,
+        "form_error": message,
+        "event_value": request.POST.get(
+            "event_id",
+            shift.event_id if shift else events.first().pk if events else "",
+        ),
+        "zone_value": request.POST.get("zone_id", shift.zone_id if shift else ""),
+        "selected_status": request.POST.get(
+            "status", shift.status if shift else Shift.Status.DRAFT
+        ),
+        "capacity_value": capacity_value,
+    }
+    if request.htmx:
+        return render(request, "partials/shift_editor_drawer.html", context)
+    return render(request, "shifts/shift_editor_page.html", context, status=status)
+
+
+@role_required(UserProfile.Role.ORGANIZER, UserProfile.Role.ADMIN)
 @require_POST
 def shift_save_view(request, shift_id: int | None = None):
+    role = get_user_role(request.user)
+    events = Event.objects.all() if role == UserProfile.Role.ADMIN else Event.objects.filter(created_by=request.user)
+    shift = get_object_or_404(shifts_for_user(request.user), pk=shift_id) if shift_id else None
+    enrolled = Signup.objects.filter(shift=shift, status=Signup.Status.CONFIRMED).count() if shift else 0
+
     title = request.POST.get("title", "").strip()
     event_id = request.POST.get("event_id")
     zone_id = request.POST.get("zone_id")
-    capacity = int(request.POST.get("capacity") or 1)
-    status_val = request.POST.get("status", Shift.Status.DRAFT)
+    try:
+        capacity = int(request.POST.get("capacity", ""))
+    except (TypeError, ValueError):
+        capacity = None
+    status_val = request.POST.get("status", shift.status if shift else Shift.Status.DRAFT)
     start_raw = request.POST.get("start_at", "")
     end_raw = request.POST.get("end_at", "")
 
     start_at = parse_datetime(start_raw)
     end_at = parse_datetime(end_raw)
+    if not title:
+        error = "Enter a title for this shift."
+    elif capacity is None:
+        error = "Enter a valid capacity."
+    elif not start_at or not end_at:
+        error = "Enter a valid start and end time."
+    else:
+        error = None
+    if error:
+        return _render_shift_editor_error(
+            request, events=events, shift=shift, enrolled=enrolled, message=error
+        )
+
     if start_at and timezone.is_naive(start_at):
         start_at = timezone.make_aware(start_at)
     if end_at and timezone.is_naive(end_at):
         end_at = timezone.make_aware(end_at)
 
+    event = events.filter(pk=event_id).first() if event_id else None
+    if event is None:
+        return _render_shift_editor_error(
+            request,
+            events=events,
+            shift=shift,
+            enrolled=enrolled,
+            message="Choose an event that you can manage.",
+        )
+    zone = Zone.objects.filter(pk=zone_id, event=event).first() if zone_id else None
+    if zone is None:
+        return _render_shift_editor_error(
+            request,
+            events=events,
+            shift=shift,
+            enrolled=enrolled,
+            message="Choose a zone belonging to the selected event.",
+        )
+
     if shift_id:
-        zone = Zone.objects.filter(pk=zone_id).first() if zone_id else None
         result = update_shift(
             request.user,
             shift_id,
+            event=event,
             title=title or None,
             zone=zone,
             start_at=start_at,
@@ -109,8 +210,6 @@ def shift_save_view(request, shift_id: int | None = None):
             status=status_val,
         )
     else:
-        event = get_object_or_404(Event, pk=event_id)
-        zone = get_object_or_404(Zone, pk=zone_id)
         result = create_shift(
             request.user,
             event=event,
@@ -123,7 +222,18 @@ def shift_save_view(request, shift_id: int | None = None):
         )
 
     if not result.ok:
-        return HttpResponse(result.message, status=result.status_code)
+        return _render_shift_editor_error(
+            request,
+            events=events,
+            shift=shift,
+            enrolled=enrolled,
+            message=result.message,
+            status=result.status_code,
+        )
+    if request.htmx:
+        response = HttpResponse(status=204)
+        response["HX-Redirect"] = "/organizer/"
+        return response
     return redirect("shifts:organizer_dashboard")
 
 

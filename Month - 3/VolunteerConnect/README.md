@@ -21,7 +21,18 @@ python manage.py seed_demo  # idempotent synthetic data
 python manage.py runserver
 ```
 
-Open http://localhost:8000 — log in as `vol1`, `org1`, `zlead1`, or `admin1` (password: `demo-password-123`).
+Open http://localhost:8000 — `python manage.py seed_demo` creates ten upcoming demo events and these accounts (password: `volunteer123`):
+
+| Username | Role |
+|----------|------|
+| `admin1` | Admin |
+| `org1` | Organizer |
+| `zlead1` | Zone Lead |
+| `vol1` | Volunteer |
+
+These are shared demo credentials. Use them only in a local/demo database, never in production.
+
+Organizers and admins can create an event with its first zone from the dashboard, then create or edit shifts from the shift drawer. Event and zone choices stay in sync, and invalid shift windows are returned inline for correction.
 
 ## Run Tests
 
@@ -29,7 +40,7 @@ Open http://localhost:8000 — log in as `vol1`, `org1`, `zlead1`, or `admin1` (
 pytest -q
 ```
 
-All 12 tests run against the configured PostgreSQL (`DATABASE_URL`). No SQLite.
+Tests run against the configured PostgreSQL (`DATABASE_URL`). No SQLite.
 
 ## Deploy to Vercel
 
@@ -64,7 +75,7 @@ accounts/             UserProfile model, roles, decorators
 shifts/               Models, services, views, tests
   services.py         All mutations (atomic, BR-01..12)
   views/              volunteer.py, organizer.py, live.py
-  tests/              12 pytest test cases
+  tests/              pytest test suite
 templates/            Jinja-free Django templates
 static/               tokens.css, app.css, app.js
 docs/                 ERD, PERMISSIONS, WALKTHROUGH, DECISIONS
@@ -74,8 +85,8 @@ docs/                 ERD, PERMISSIONS, WALKTHROUGH, DECISIONS
 
 | Username | Password         | Role       |
 |----------|------------------|------------|
-| admin1   | demo-password-123 | Admin      |
-| org1     | demo-password-123 | Organizer  |
-| zlead1   | demo-password-123 | Zone Lead  |
-| vol1     | demo-password-123 | Volunteer  |
+| admin1   | volunteer123     | Admin      |
+| org1     | volunteer123     | Organizer  |
+| zlead1   | volunteer123     | Zone Lead  |
+| vol1     | volunteer123     | Volunteer  |
 
