@@ -1,0 +1,9 @@
+=== EventSync CP-5 Live Rehearsal Evidence ===
+[1] 2026-12-13T16:25:27.730942+00:00 | PASS_ISSUE | Ananya issued code for WS-101 (expires 2026-12-13T16:26:27.730942+00:00)
+[2] 2026-12-13T16:25:27.757732+00:00 | KIOSK_1 | status=BOARDED seat=#2 count=2/12
+[3] 2026-12-13T16:25:27.765151+00:00 | KIOSK_2_DUPLICATE | status=ALREADY_CHECKED_IN count=2/12 msg=Already checked in (Seat #2). No duplicate count added.
+[4] 2026-12-13T16:25:27.773648+00:00 | EXPIRED_20S_TEST | http=410 status=DENIED_EXPIRED count=2/12
+[5] LAST_SEAT_RACE | outcomes=[(201, 'BOARDED'), (409, 'DENIED_FULL')]
+[RECONCILE] WS-101 (Gate A1): boarded=2/12 unique_checkins=2
+[RECONCILE] WS-102 (Gate B2): boarded=2/2 unique_checkins=2
+[RECONCILE] WS-103 (Gate C1): boarded=0/15 unique_checkins=0

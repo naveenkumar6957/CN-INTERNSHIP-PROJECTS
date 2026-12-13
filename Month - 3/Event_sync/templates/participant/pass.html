@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}My Boarding Pass | {{ app_title }}{% endblock %}
+
+{% block content %}
+<div id="participant-terminal" data-ttl="{{ pass_ttl_seconds }}" data-poll-ms="{{ poll_interval_ms }}">
+  <div class="live-bar">
+    <div>
+      <h1 class="gate-heading" style="font-size:1.7rem;color:var(--amber);">
+        Passenger Boarding Terminal
+      </h1>
+      <span class="mono" style="font-size:0.82rem;color:var(--muted);">
+        Passenger: {{ current_user.display_name }} ({{ current_user.campus_code }})
+      </span>
+    </div>
+    <span id="participant-sync-status" class="badge badge-green mono">&#9679; LIVE SYNC</span>
+  </div>
+
+  <div class="grid-2">
+    {% for card in gate_cards %}
+      {% set sess = card.session %}
+      {% set cap = card.capacity %}
+      <article class="boarding-pass-card"
+               data-pass-card="{{ sess.id }}"
+               data-current-state="{{ card.pass_state }}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;flex-wrap:wrap;">
+          <div>
+            <div class="mono" style="font-size:0.78rem;color:var(--amber);">
+              FLIGHT {{ sess.code }} // GATE {{ sess.gate_label }}
+            </div>
+            <h2 class="gate-heading" style="font-size:1.45rem;margin-top:0.15rem;">{{ sess.title }}</h2>
+          </div>
+          {% if sess.status == 'OPEN' %}
+            <span class="badge badge-green mono">&#9679; GATE OPEN</span>
+          {% else %}
+            <span class="badge badge-red mono">&#9632; GATE {{ sess.status }}</span>
+          {% endif %}
+        </div>
+
+        <div class="mono" style="margin-top:0.55rem;font-size:0.82rem;color:var(--muted);display:flex;gap:1rem;flex-wrap:wrap;">
+          <span data-session-count="{{ sess.id }}">
+            {{ cap.checked_in_count if cap else 0 }} / {{ cap.max_seats if cap else 0 }} BOARDED
+          </span>
+          <span>
+            {% if card.pass_state == 'BOARDED' %}
+              STATUS: <strong style="color:var(--green);">[&#10003;] BOARDED (SEAT #{{ card.checkin.seat_number }})</strong>
+            {% elif card.registered %}
+              STATUS: <strong style="color:var(--amber);">REGISTERED</strong>
+            {% else %}
+              STATUS: NOT REGISTERED
+            {% endif %}
+          </span>
+        </div>
+
+        <div class="pass-perforation"></div>
+
+        {% if card.pass_state == 'BOARDED' %}
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+            <div class="stamp-boarded gate-heading">&#10003; BOARDED &bull; SEAT #{{ card.checkin.seat_number }}</div>
+            <div class="mono" style="font-size:0.8rem;color:var(--muted);">
+              Check-in ID: {{ card.checkin.public_id }}<br>
+              Verified at: {{ card.checkin.checked_in_at.strftime('%H:%M:%S UTC') }}
+            </div>
+          </div>
+
+        {% elif card.registered %}
+          {% if card.active_pass %}
+            <div class="pass-body-flex" data-countdown-expires="{{ card.active_pass.expires_at }}">
+              <div class="qr-ring-wrap" aria-label="QR Boarding Pass with 60 second countdown ring">
+                <svg class="qr-ring-svg" viewBox="0 0 156 156" aria-hidden="true">
+                  <circle cx="78" cy="78" r="72" stroke="#273A5E" stroke-width="6" fill="none"></circle>
+                  <circle class="qr-ring-progress" cx="78" cy="78" r="72" stroke="#FFB000" stroke-width="6" fill="none" stroke-linecap="round"></circle>
+                </svg>
+                <div class="qr-box">
+                  {{ card.active_pass.qr_svg|safe }}
+                </div>
+              </div>
+
+              <div style="flex:1;min-width:190px;">
+                <div class="mono" style="font-size:0.74rem;color:var(--muted);">SHORT-LIVED CHECK-IN CODE (60s)</div>
+                <div class="pass-code-display mono" data-pass-code>{{ card.active_pass.formatted_code }}</div>
+                <div class="mono" style="font-size:0.84rem;color:var(--ivory);" data-countdown-label aria-live="polite">
+                  {{ card.seconds_left }}s remaining (Server UTC)
+                </div>
+
+                <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.85rem;">
+                  <form method="POST" action="{{ url_for('participant.rotate_pass') }}" style="margin:0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="session_id" value="{{ sess.id }}">
+                    <button type="submit" class="btn btn-amber btn-sm">Rotate 60s Code</button>
+                  </form>
+                  <form method="POST" action="{{ url_for('participant.revoke_pass') }}" style="margin:0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="session_id" value="{{ sess.id }}">
+                    <button type="submit" class="btn btn-danger btn-sm">Revoke Code</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          {% else %}
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+              <div class="mono" style="font-size:0.86rem;color:var(--muted);">
+                {% if card.pass_state == 'EXPIRED' %}
+                  <span class="badge badge-red">&#9201; PREVIOUS PASS EXPIRED</span>
+                {% elif card.pass_state == 'REVOKED' %}
+                  <span class="badge badge-red">&#10005; PREVIOUS PASS REVOKED</span>
+                {% else %}
+                  <span class="badge badge-amber">NO ACTIVE PASS IN THIS SESSION</span>
+                {% endif %}
+                <div style="margin-top:0.4rem;">Generate a fresh 60-second code when at the workshop gate.</div>
+              </div>
+              {% if sess.status == 'OPEN' %}
+                <form method="POST" action="{{ url_for('participant.rotate_pass') }}" style="margin:0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="session_id" value="{{ sess.id }}">
+                  <button type="submit" class="btn btn-amber">Issue 60s Boarding Pass</button>
+                </form>
+              {% endif %}
+            </div>
+          {% endif %}
+
+        {% else %}
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+            <span style="font-size:0.88rem;color:var(--muted);">
+              Register for this gate to receive a short-lived Boarding Pass.
+            </span>
+            {% if sess.status == 'OPEN' %}
+              <form method="POST" action="{{ url_for('participant.register_session') }}" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="session_id" value="{{ sess.id }}">
+                <button type="submit" class="btn btn-amber">Register &amp; Get Pass</button>
+              </form>
+            {% else %}
+              <span class="badge badge-muted mono">GATE CLOSED</span>
+            {% endif %}
+          </div>
+        {% endif %}
+      </article>
+    {% else %}
+      <div class="panel">No active workshop gates are currently scheduled.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

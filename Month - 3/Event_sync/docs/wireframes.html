@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EventSync - Live Workshop Check-In | CP-1 Boarding Gate Wireframes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #0B1220;
+      --navy-card: #131E33;
+      --navy-border: #253657;
+      --amber: #FFB000;
+      --ivory: #F4F1EA;
+      --muted: #A9B5C9;
+      --green: #2ECC71;
+      --red: #FF5A4E;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background-color: var(--navy);
+      color: var(--ivory);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.5;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    h1, h2, h3, .gate-heading {
+      font-family: 'Barlow Condensed', Impact, 'Arial Narrow', sans-serif;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin: 0;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      border: 1px solid var(--navy-border);
+      background: linear-gradient(135deg, #101A2E 0%, #0B1220 100%);
+      border-radius: 12px;
+      padding: 1.5rem 2rem;
+      margin-bottom: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .hero-title {
+      font-size: 2.2rem;
+      color: var(--amber);
+    }
+
+    .hero-sub {
+      color: var(--muted);
+      margin: 0.25rem 0 0;
+      font-size: 0.95rem;
+    }
+
+    .palette-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: #0F1729;
+      border: 1px solid var(--navy-border);
+      border-radius: 6px;
+      padding: 0.35rem 0.6rem;
+      font-size: 0.78rem;
+    }
+
+    .swatch-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .wireframe-card {
+      background: var(--navy-card);
+      border: 1px solid var(--navy-border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .wireframe-card.wide {
+      grid-column: 1 / -1;
+    }
+
+    .wf-header {
+      background: #0F1729;
+      border-bottom: 1px solid var(--navy-border);
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .wf-tag {
+      background: rgba(255, 176, 0, 0.14);
+      color: var(--amber);
+      border: 1px solid rgba(255, 176, 0, 0.4);
+      border-radius: 4px;
+      padding: 0.15rem 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .wf-body {
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      flex: 1;
+    }
+
+    .wf-notes {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    /* Boarding Gate UI Components inside wireframes */
+    .mock-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--navy);
+      border: 1px solid var(--navy-border);
+      border-radius: 8px;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.8rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid;
+    }
+
+    .pill-green { color: var(--green); border-color: var(--green); background: rgba(46, 204, 113, 0.12); }
+    .pill-amber { color: var(--amber); border-color: var(--amber); background: rgba(255, 176, 0, 0.12); }
+    .pill-red   { color: var(--red);   border-color: var(--red);   background: rgba(255, 90, 78, 0.12); }
+
+    .mock-input {
+      background: var(--navy);
+      border: 1px dashed var(--navy-border);
+      color: var(--muted);
+      padding: 0.55rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    .mock-btn {
+      background: var(--amber);
+      color: var(--navy);
+      font-weight: 700;
+      border: none;
+      border-radius: 6px;
+      padding: 0.6rem 1rem;
+      text-align: center;
+      font-size: 0.9rem;
+    }
+
+    .mock-btn.secondary {
+      background: transparent;
+      color: var(--ivory);
+      border: 1px solid var(--navy-border);
+    }
+
+    .boarding-pass {
+      background: #0F1729;
+      border: 2px solid var(--amber);
+      border-radius: 10px;
+      padding: 1rem;
+      position: relative;
+    }
+
+    .pass-split {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .split-flap-row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .flap-digit {
+      background: #070C16;
+      border: 1px solid #30456E;
+      border-radius: 4px;
+      padding: 0.3rem 0.55rem;
+      color: var(--amber);
+      font-size: 1.35rem;
+      font-weight: 700;
+      box-shadow: inset 0 -1px 0 rgba(255,255,255,0.08);
+    }
+
+    .seat-map {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 0.35rem;
+    }
+
+    .seat {
+      text-align: center;
+      padding: 0.3rem 0;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      border: 1px solid var(--navy-border);
+      background: var(--navy);
+      color: var(--muted);
+    }
+
+    .seat.boarded {
+      background: rgba(46, 204, 113, 0.18);
+      border-color: var(--green);
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .seat.new {
+      background: rgba(255, 176, 0, 0.22);
+      border-color: var(--amber);
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .stamp-boarded {
+      border: 3px solid var(--green);
+      color: var(--green);
+      padding: 0.4rem 0.9rem;
+      border-radius: 6px;
+      font-size: 1.3rem;
+      font-weight: 700;
+      display: inline-block;
+      transform: rotate(-3deg);
+    }
+
+    .stamp-denied {
+      border: 3px solid var(--red);
+      color: var(--red);
+      padding: 0.4rem 0.9rem;
+      border-radius: 6px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.45rem 0.5rem;
+      border-bottom: 1px solid var(--navy-border);
+    }
+
+    th {
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <div>
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+          <!-- Original SVG Departure Wing Emblem -->
+          <svg width="42" height="42" viewBox="0 0 42 42" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="38" height="38" rx="8" stroke="#FFB000" stroke-width="2" fill="#0B1220"/>
+            <path d="M10 24L31 13L25 29L20 23L10 24Z" fill="#FFB000"/>
+            <path d="M20 23L26 20" stroke="#0B1220" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <h1 class="hero-title">EventSync - Live Workshop Check-In</h1>
+            <p class="hero-sub">CP-1 Proposal Wireframes &bull; "Boarding Gate" Theme &bull; SRS v2.0 (Brief 03 of 13)</p>
+          </div>
+        </div>
+      </div>
+      <div class="palette-strip mono" aria-label="Color tokens">
+        <span class="swatch"><span class="swatch-dot" style="background:#0B1220"></span>#0B1220</span>
+        <span class="swatch"><span class="swatch-dot" style="background:#FFB000"></span>#FFB000</span>
+        <span class="swatch"><span class="swatch-dot" style="background:#F4F1EA"></span>#F4F1EA</span>
+        <span class="swatch"><span class="swatch-dot" style="background:#2ECC71"></span>#2ECC71</span>
+        <span class="swatch"><span class="swatch-dot" style="background:#FF5A4E"></span>#FF5A4E</span>
+      </div>
+    </header>
+
+    <section class="grid" aria-label="Screen wireframes">
+
+      <!-- 1. Login / Register -->
+      <article class="wireframe-card">
+        <div class="wf-header">
+          <h2 class="gate-heading">01 // Role-Based Gate Entry</h2>
+          <span class="wf-tag mono">FR-01</span>
+        </div>
+        <div class="wf-body">
+          <div class="mock-bar mono">
+            <span>TERMINAL ACCESS</span>
+            <span class="status-pill pill-green">&#9679; CSRF PROTECTED</span>
+          </div>
+          <div style="display:flex;gap:0.5rem;">
+            <span class="mock-btn" style="flex:1;padding:0.4rem;">SIGN IN</span>
+            <span class="mock-btn secondary" style="flex:1;padding:0.4rem;">REGISTER</span>
+          </div>
+          <div class="mock-input mono">Campus Handle / Email (Synthetic)</div>
+          <div class="mock-input mono">Password (Werkzeug/Bcrypt Hash)</div>
+          <div class="mock-btn gate-heading">ENTER TERMINAL &rarr;</div>
+          <p class="wf-notes">Redirects automatically by server role (`participant` &rarr; Boarding Pass, `volunteer` &rarr; Kiosk, `organizer` &rarr; Flight Control).</p>
+        </div>
+      </article>
+
+      <!-- 2. Participant Pass -->
+      <article class="wireframe-card">
+        <div class="wf-header">
+          <h2 class="gate-heading">02 // Participant Boarding Pass</h2>
+          <span class="wf-tag mono">60s TTL</span>
+        </div>
+        <div class="wf-body">
+          <div class="mock-bar mono">
+            <span>ANANYA RAO (STU-041)</span>
+            <span class="status-pill pill-amber">&#9201; PENDING</span>
+          </div>
+          <div class="boarding-pass">
+            <div style="display:flex;justify-content:space-between;margin-bottom:0.75rem;" class="mono">
+              <strong style="color:var(--amber)">FLIGHT WS-101 // GATE A1</strong>
+              <span>SEAT POOL: 18/30</span>
+            </div>
+            <div class="pass-split">
+              <!-- Original SVG QR Countdown Ring -->
+              <svg width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="QR Code with 60 second countdown ring">
+                <circle cx="48" cy="48" r="44" stroke="#253657" stroke-width="5" fill="#0B1220"/>
+                <circle cx="48" cy="48" r="44" stroke="#FFB000" stroke-width="5" fill="none" stroke-dasharray="276" stroke-dashoffset="78" stroke-linecap="round" transform="rotate(-90 48 48)"/>
+                <rect x="26" y="26" width="44" height="44" fill="#F4F1EA" rx="3"/>
+                <rect x="30" y="30" width="12" height="12" fill="#0B1220"/>
+                <rect x="54" y="30" width="12" height="12" fill="#0B1220"/>
+                <rect x="30" y="54" width="12" height="12" fill="#0B1220"/>
+                <rect x="46" y="46" width="8" height="8" fill="#0B1220"/>
+                <rect x="56" y="56" width="10" height="10" fill="#0B1220"/>
+              </svg>
+              <div>
+                <div class="mono" style="font-size:0.75rem;color:var(--muted);">SHORT-LIVED TOKEN (HASHED IN DB)</div>
+                <div class="mono" style="font-size:1.55rem;font-weight:700;color:var(--amber);letter-spacing:0.15em;">K7M9-P2</div>
+                <div class="mono" style="font-size:0.8rem;">EXPIRES IN: <strong>42s</strong> (Server UTC)</div>
+                <div style="display:flex;gap:0.4rem;margin-top:0.5rem;">
+                  <span class="mock-btn secondary mono" style="padding:0.25rem 0.5rem;font-size:0.75rem;">Rotate</span>
+                  <span class="mock-btn secondary mono" style="padding:0.25rem 0.5rem;font-size:0.75rem;border-color:var(--red);color:var(--red);">Revoke</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="wf-notes">Token is stored hashed; regenerating immediately revokes the prior token.</p>
+        </div>
+      </article>
+
+      <!-- 3. Volunteer Kiosk -->
+      <article class="wireframe-card">
+        <div class="wf-header">
+          <h2 class="gate-heading">03 // Volunteer Checker Kiosk</h2>
+          <span class="wf-tag mono">IDEMPOTENT</span>
+        </div>
+        <div class="wf-body">
+          <div class="mock-bar mono">
+            <span>GATE A1 // WS-101</span>
+            <span class="status-pill pill-green">&#9679; KIOSK ACTIVE</span>
+          </div>
+          <div class="mock-input mono" style="font-size:1.1rem;color:var(--ivory);text-align:center;letter-spacing:0.2em;">
+            K 7 M 9 P 2
+          </div>
+          <div style="display:flex;gap:0.5rem;">
+            <span class="mock-btn gate-heading" style="flex:2;">VERIFY &amp; BOARD</span>
+            <span class="mock-btn secondary mono" style="flex:1;font-size:0.78rem;">QR CAM</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;padding-top:0.4rem;">
+            <span class="stamp-boarded gate-heading">&#10003; BOARDED</span>
+            <span class="stamp-denied gate-heading">&#10005; DENIED: EXPIRED 20s AGO</span>
+          </div>
+          <p class="wf-notes">Repeat scans return <strong>ALREADY CHECKED IN</strong> (amber) with original timestamp and 0 extra count. Race conditions locked via SQLite transaction.</p>
+        </div>
+      </article>
+
+      <!-- 4. Safe Error Page -->
+      <article class="wireframe-card">
+        <div class="wf-header">
+          <h2 class="gate-heading">07 // Safe Error &amp; Permission Gate</h2>
+          <span class="wf-tag mono">FR-06 / SEC</span>
+        </div>
+        <div class="wf-body" style="align-items:center;text-align:center;justify-content:center;">
+          <svg width="56" height="56" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+            <path d="M28 5L48 13V27C48 39 39.5 48.5 28 52C16.5 48.5 8 39 8 27V13L28 5Z" stroke="#FF5A4E" stroke-width="2.5" fill="rgba(255,90,78,0.12)"/>
+            <path d="M22 22L34 34M34 22L22 34" stroke="#FF5A4E" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <h3 class="gate-heading" style="font-size:1.5rem;color:var(--red);">403 // CLEARANCE DENIED</h3>
+          <p class="wf-notes">Direct URL/API bypass attempts return safe error pages without stack traces, secrets, or database mutations.</p>
+          <span class="mock-btn secondary mono" style="font-size:0.8rem;">&larr; RETURN TO ASSIGNED TERMINAL</span>
+        </div>
+      </article>
+
+      <!-- 5. Organizer Live Dashboard (Wide) -->
+      <article class="wireframe-card wide">
+        <div class="wf-header">
+          <h2 class="gate-heading">04 // Organizer Flight Control Dashboard (2s Live Polling)</h2>
+          <span class="wf-tag mono">FR-04 / FR-06</span>
+        </div>
+        <div class="wf-body">
+          <div class="mock-bar mono" style="flex-wrap:wrap;gap:0.5rem;">
+            <div>
+              <span class="status-pill pill-green">&#9679; LIVE SYNC</span>
+              <span style="margin-left:0.5rem;">Last successful update: <strong>10:15:04 UTC</strong> (1s ago)</span>
+            </div>
+            <div>
+              <span class="status-pill pill-red">&#9650; DISCONNECTED / STALE STATE SHOWN IF POLL FAILS</span>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+            <div>
+              <div class="mono" style="font-size:0.78rem;color:var(--muted);">GATE A1 // WS-101: FLASK APIS &amp; CONCURRENCY</div>
+              <div class="split-flap-row mono" style="margin-top:0.35rem;">
+                <span style="font-size:0.85rem;">BOARDED:</span>
+                <span class="flap-digit">1</span><span class="flap-digit">9</span>
+                <span style="font-size:1.1rem;color:var(--muted);">/</span>
+                <span class="flap-digit">3</span><span class="flap-digit">0</span>
+                <span style="margin-left:0.75rem;font-size:0.85rem;">REMAINING:</span>
+                <span class="flap-digit" style="color:var(--green);">1</span><span class="flap-digit" style="color:var(--green);">1</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;" class="mono">
+              <span class="mock-input">Filter: Gate A1 &#9662;</span>
+              <span class="mock-input">Search: participant...</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="mono" style="font-size:0.75rem;color:var(--muted);margin-bottom:0.4rem;">LIVE GATE SEAT MAP (LIGHTS UP AS CHECK-INS COMMIT)</div>
+            <div class="seat-map mono">
+              <div class="seat boarded">01</div><div class="seat boarded">02</div><div class="seat boarded">03</div><div class="seat boarded">04</div><div class="seat boarded">05</div>
+              <div class="seat boarded">06</div><div class="seat boarded">07</div><div class="seat boarded">08</div><div class="seat boarded">09</div><div class="seat boarded">10</div>
+              <div class="seat boarded">11</div><div class="seat boarded">12</div><div class="seat boarded">13</div><div class="seat boarded">14</div><div class="seat boarded">15</div>
+              <div class="seat boarded">16</div><div class="seat boarded">17</div><div class="seat boarded">18</div><div class="seat new">19&#9733;</div><div class="seat">20</div>
+              <div class="seat">21</div><div class="seat">22</div><div class="seat">23</div><div class="seat">24</div><div class="seat">25</div>
+              <div class="seat">26</div><div class="seat">27</div><div class="seat">28</div><div class="seat">29</div><div class="seat">30</div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 6. Session Management & Audit History -->
+      <article class="wireframe-card wide">
+        <div class="wf-header">
+          <h2 class="gate-heading">05 &amp; 06 // Session Management &amp; Immutable Audit History</h2>
+          <span class="wf-tag mono">FR-01 / FR-07</span>
+        </div>
+        <div class="wf-body">
+          <table class="mono">
+            <thead>
+              <tr>
+                <th>UTC TIMESTAMP</th>
+                <th>ACTOR</th>
+                <th>ACTION</th>
+                <th>OLD &rarr; NEW STATE</th>
+                <th>RESULT</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>10:14:40</td>
+                <td>VOL-02</td>
+                <td>CHECKIN_ATTEMPT</td>
+                <td>BOARDED &rarr; BOARDED</td>
+                <td><span class="status-pill pill-amber">REJECTED: ALREADY CHECKED IN</span></td>
+              </tr>
+              <tr>
+                <td>10:14:22</td>
+                <td>VOL-02</td>
+                <td>CHECKIN_ATTEMPT</td>
+                <td>PENDING &rarr; BOARDED</td>
+                <td><span class="status-pill pill-green">ACCEPTED (SEAT #19)</span></td>
+              </tr>
+              <tr>
+                <td>10:13:55</td>
+                <td>VOL-01</td>
+                <td>CHECKIN_ATTEMPT</td>
+                <td>EXPIRED_20S &rarr; UNCHANGED</td>
+                <td><span class="status-pill pill-red">REJECTED: TOKEN EXPIRED</span></td>
+              </tr>
+              <tr>
+                <td>10:12:05</td>
+                <td>ORG-01</td>
+                <td>SESSION_UPDATE</td>
+                <td>DRAFT &rarr; OPEN (CAP: 30)</td>
+                <td><span class="status-pill pill-green">ACCEPTED</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+    </section>
+  </main>
+</body>
+</html>

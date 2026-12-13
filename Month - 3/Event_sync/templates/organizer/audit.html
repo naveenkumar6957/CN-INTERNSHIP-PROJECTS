@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Audit History | {{ app_title }}{% endblock %}
+
+{% block content %}
+<div class="live-bar">
+  <div>
+    <h1 class="gate-heading" style="font-size:1.75rem;color:var(--amber);">
+      Audit History // Immutable Trail
+    </h1>
+    <span class="mono" style="font-size:0.82rem;color:var(--muted);">
+      Tracks actor, action, UTC timestamp, old state, new state, and result.
+    </span>
+  </div>
+  <a href="{{ url_for('organizer.dashboard') }}" class="btn btn-outline btn-sm">&larr; Back to Flight Control</a>
+</div>
+
+<section class="panel" style="margin-bottom:1.25rem;">
+  <form method="GET" action="{{ url_for('organizer.audit') }}" style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:flex-end;">
+    <div style="min-width:170px;">
+      <label class="form-label" for="action">Action</label>
+      <select id="action" name="action" class="form-control mono">
+        <option value="">All Actions</option>
+        {% for a in distinct_actions %}
+          <option value="{{ a }}" {% if selected_action == a %}selected{% endif %}>{{ a }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="min-width:180px;">
+      <label class="form-label" for="result">Result</label>
+      <select id="result" name="result" class="form-control mono">
+        <option value="">All Results</option>
+        {% for r in distinct_results %}
+          <option value="{{ r }}" {% if selected_result == r %}selected{% endif %}>{{ r }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="flex:1;min-width:200px;">
+      <label class="form-label" for="q">Search Actor / Target / Details</label>
+      <input id="q" name="q" type="text" class="form-control mono" value="{{ search_query }}" placeholder="VOL-GATE-01, STU-2026, EXPIRED...">
+    </div>
+    <div style="display:flex;gap:0.5rem;">
+      <button type="submit" class="btn btn-amber">Filter Audit Log</button>
+      <a href="{{ url_for('organizer.audit') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="mono">
+      <thead>
+        <tr>
+          <th>Time (UTC)</th>
+          <th>Audit ID</th>
+          <th>Actor</th>
+          <th>Action</th>
+          <th>Target</th>
+          <th>Old &rarr; New State</th>
+          <th>Result</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in entries %}
+          <tr>
+            <td>{{ e.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            <td>{{ e.public_id }}</td>
+            <td>{{ e.actor_label }}</td>
+            <td>{{ e.action }}</td>
+            <td>{{ e.target_type }}:{{ e.target_id }}</td>
+            <td>{{ e.old_state }} &rarr; {{ e.new_state }}</td>
+            <td>
+              {% if e.result == 'ACCEPTED' %}
+                <span class="badge badge-green">&#10003; {{ e.result }}</span>
+              {% elif 'DUPLICATE' in e.result %}
+                <span class="badge badge-amber">! {{ e.result }}</span>
+              {% else %}
+                <span class="badge badge-red">&#10005; {{ e.result }}</span>
+              {% endif %}
+            </td>
+            <td style="font-family:system-ui,sans-serif;font-size:0.82rem;color:var(--muted);">{{ e.details }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="8" style="text-align:center;color:var(--muted);">No audit entries match current filters.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
