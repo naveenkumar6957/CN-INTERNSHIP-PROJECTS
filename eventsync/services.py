@@ -540,12 +540,15 @@ def perform_checkin(
 
         # Atomic capacity claim (belt-and-suspenders alongside BEGIN IMMEDIATE + CHECK constraint)
         updated_rows = db.session.execute(
-            text(
-                "UPDATE capacities "
-                "SET checked_in_count = checked_in_count + 1, updated_at = :now "
-                "WHERE session_id = :sid AND checked_in_count < max_seats"
-            ),
-            {"now": now, "sid": session.id},
+            db.update(Capacity)
+            .where(
+                Capacity.session_id == session.id,
+                Capacity.checked_in_count < Capacity.max_seats,
+            )
+            .values(
+                checked_in_count=Capacity.checked_in_count + 1,
+                updated_at=now,
+            )
         ).rowcount
 
         if updated_rows == 0:
