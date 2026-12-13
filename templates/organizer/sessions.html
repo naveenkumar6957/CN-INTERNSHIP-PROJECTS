@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Gate &amp; Session Management | {{ app_title }}{% endblock %}
+
+{% block content %}
+<div class="live-bar">
+  <div>
+    <h1 class="gate-heading" style="font-size:1.75rem;color:var(--amber);">
+      Gate &amp; Session Management
+    </h1>
+    <span class="mono" style="font-size:0.82rem;color:var(--muted);">
+      Event: {{ event.code if event else 'NONE' }} &mdash; {{ event.title if event else '' }}
+    </span>
+  </div>
+  <a href="{{ url_for('organizer.dashboard') }}" class="btn btn-outline btn-sm">&larr; Back to Flight Control</a>
+</div>
+
+<div class="grid-2" style="align-items:start;">
+  <section class="panel" aria-labelledby="create-gate-heading">
+    <div class="panel-header">
+      <h2 id="create-gate-heading" class="gate-heading" style="font-size:1.4rem;">Create New Gate Session</h2>
+      <span class="badge badge-amber mono">ORGANIZER ONLY</span>
+    </div>
+    <form method="POST" action="{{ url_for('organizer.sessions') }}" novalidate>
+      {{ create_form.hidden_tag() }}
+      <div class="form-group">
+        {{ create_form.code.label(class="form-label") }}
+        {{ create_form.code(class="form-control mono", placeholder="WS-104") }}
+        {% for err in create_form.code.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="form-group">
+        {{ create_form.gate_label.label(class="form-label") }}
+        {{ create_form.gate_label(class="form-control mono", placeholder="D1") }}
+        {% for err in create_form.gate_label.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="form-group">
+        {{ create_form.title.label(class="form-label") }}
+        {{ create_form.title(class="form-control", placeholder="Secure Coding Clinic") }}
+        {% for err in create_form.title.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="form-group">
+        {{ create_form.max_seats.label(class="form-label") }}
+        {{ create_form.max_seats(class="form-control mono", placeholder="25") }}
+        {% for err in create_form.max_seats.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="form-group">
+        {{ create_form.status.label(class="form-label") }}
+        {{ create_form.status(class="form-control mono") }}
+      </div>
+      <button type="submit" class="btn btn-amber gate-heading">Create Gate Session &rarr;</button>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="existing-gates-heading">
+    <div class="panel-header">
+      <h2 id="existing-gates-heading" class="gate-heading" style="font-size:1.4rem;">Configured Gates</h2>
+      <span class="badge badge-green mono">{{ sessions|length }} TOTAL</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:0.9rem;">
+      {% for s in sessions %}
+        {% set uf = update_forms[s.id] %}
+        <div style="border:1px solid var(--navy-border);border-radius:9px;padding:0.9rem;background:var(--navy);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.6rem;">
+            <div>
+              <span class="mono" style="color:var(--amber);font-size:0.8rem;">GATE {{ s.gate_label }} // {{ s.code }}</span>
+              <h3 class="gate-heading" style="font-size:1.2rem;">{{ s.title }}</h3>
+            </div>
+            <span class="badge {% if s.status == 'OPEN' %}badge-green{% else %}badge-red{% endif %} mono">
+              {{ s.status }} ({{ s.capacity.checked_in_count }}/{{ s.capacity.max_seats }})
+            </span>
+          </div>
+
+          <form method="POST" action="{{ url_for('organizer.update_session', session_id=s.id) }}"
+                style="display:flex;flex-wrap:wrap;gap:0.55rem;align-items:flex-end;">
+            {{ uf.hidden_tag() }}
+            <div style="flex:1;min-width:110px;">
+              <label class="form-label" for="{{ uf.max_seats.id }}">Max Seats</label>
+              {{ uf.max_seats(class="form-control mono") }}
+            </div>
+            <div style="flex:1;min-width:110px;">
+              <label class="form-label" for="{{ uf.status.id }}">Status</label>
+              {{ uf.status(class="form-control mono") }}
+            </div>
+            <button type="submit" class="btn btn-outline btn-sm" style="height:38px;">Update Gate</button>
+          </form>
+        </div>
+      {% else %}
+        <p class="mono" style="color:var(--muted);">No workshop sessions configured yet.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Terminal Sign In | {{ app_title }}{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="align-items:start;">
+  <section class="panel" aria-labelledby="login-heading">
+    <div class="panel-header">
+      <h1 id="login-heading" class="gate-heading" style="font-size:1.75rem;color:var(--amber);">
+        Terminal Access // Sign In
+      </h1>
+      <span class="badge badge-green mono">&#9679; CSRF SECURED</span>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.login') }}" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="form-group">
+        {{ form.identifier.label(class="form-label") }}
+        {{ form.identifier(class="form-control mono", placeholder="STU-2026-041 or ananya@eventsync.local", autocomplete="username") }}
+        {% for err in form.identifier.errors %}
+          <div class="form-error">{{ err }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ form.password.label(class="form-label") }}
+        {{ form.password(class="form-control", placeholder="Enter password", autocomplete="current-password") }}
+        {% for err in form.password.errors %}
+          <div class="form-error">{{ err }}</div>
+        {% endfor %}
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
+        <button type="submit" class="btn btn-amber gate-heading" style="font-size:1.05rem;">
+          Enter Terminal &rarr;
+        </button>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-outline">New Participant? Register</a>
+      </div>
+    </form>
+
+    <p class="mono" style="margin-top:1.1rem;font-size:0.76rem;color:var(--muted);">
+      Privacy Rule: Synthetic campus IDs only. No Aadhaar, health, financial, or address fields collected.
+    </p>
+  </section>
+
+  <aside class="panel" aria-labelledby="demo-accounts-heading">
+    <div class="panel-header">
+      <h2 id="demo-accounts-heading" class="gate-heading" style="font-size:1.45rem;color:var(--ivory);">
+        Seeded Synthetic Demo Accounts
+      </h2>
+      <span class="badge badge-amber mono">DEV / QA</span>
+    </div>
+    <p style="font-size:0.88rem;color:var(--muted);margin-top:0;">
+      Use these pre-seeded campus profiles to test role-based terminals across two browsers:
+    </p>
+    <div class="table-wrap">
+      <table class="mono">
+        <thead>
+          <tr>
+            <th>Role</th>
+            <th>Handle</th>
+            <th>Password</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge badge-amber">Organizer</span></td>
+            <td>ORG-LEAD-01</td>
+            <td>OrgPass123!</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-green">Volunteer 1</span></td>
+            <td>VOL-GATE-01</td>
+            <td>VolPass123!</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-green">Volunteer 2</span></td>
+            <td>VOL-GATE-02</td>
+            <td>VolPass123!</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-muted">Participant</span></td>
+            <td>STU-2026-041</td>
+            <td>PartPass123!</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-muted">Participant</span></td>
+            <td>STU-2026-043</td>
+            <td>PartPass123!</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </aside>
+</div>
+{% endblock %}

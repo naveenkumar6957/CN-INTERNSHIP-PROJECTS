@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{{ app_title }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/boarding_gate.css') }}">
+</head>
+<body>
+  <header class="gate-header">
+    <div class="gate-header-inner">
+      <a class="brand-link" href="{{ url_for('auth.index') }}">
+        <!-- Original SVG Departure Wing Emblem -->
+        <svg width="36" height="36" viewBox="0 0 42 42" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="38" height="38" rx="8" stroke="#FFB000" stroke-width="2" fill="#0B1220"/>
+          <path d="M10 24L31 13L25 29L20 23L10 24Z" fill="#FFB000"/>
+          <path d="M20 23L26 20" stroke="#0B1220" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <span class="brand-title gate-heading">{{ app_title }}</span>
+          <span class="brand-sub mono">BOARDING GATE TERMINAL</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Terminal navigation">
+        {% if current_user.is_authenticated %}
+          {% if current_user.role == 'participant' %}
+            <a class="nav-pill {% if request.endpoint == 'participant.pass_terminal' %}active{% endif %}"
+               href="{{ url_for('participant.pass_terminal') }}">My Boarding Pass</a>
+          {% elif current_user.role == 'volunteer' %}
+            <a class="nav-pill {% if request.endpoint == 'kiosk.index' %}active{% endif %}"
+               href="{{ url_for('kiosk.index') }}">Gate Kiosk</a>
+          {% elif current_user.role == 'organizer' %}
+            <a class="nav-pill {% if request.endpoint == 'organizer.dashboard' %}active{% endif %}"
+               href="{{ url_for('organizer.dashboard') }}">Flight Control</a>
+            <a class="nav-pill {% if request.endpoint == 'kiosk.index' %}active{% endif %}"
+               href="{{ url_for('kiosk.index') }}">Gate Kiosk</a>
+            <a class="nav-pill {% if request.endpoint == 'organizer.sessions' %}active{% endif %}"
+               href="{{ url_for('organizer.sessions') }}">Gates &amp; Seats</a>
+            <a class="nav-pill {% if request.endpoint == 'organizer.audit' %}active{% endif %}"
+               href="{{ url_for('organizer.audit') }}">Audit Log</a>
+          {% endif %}
+          <span class="user-chip mono">{{ current_user.campus_code }} &bull; {{ current_user.role|upper }}</span>
+          <form method="POST" action="{{ url_for('auth.logout') }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline btn-sm">Sign Out</button>
+          </form>
+        {% else %}
+          <a class="nav-pill {% if request.endpoint == 'auth.login' %}active{% endif %}" href="{{ url_for('auth.login') }}">Sign In</a>
+          <a class="nav-pill {% if request.endpoint == 'auth.register' %}active{% endif %}" href="{{ url_for('auth.register') }}">Register</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack" role="status" aria-live="polite">
+          {% for category, msg in messages %}
+            <div class="alert alert-{{ category }}">
+              <span>{{ msg }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{{ url_for('static', filename='js/eventsync.js') }}" defer></script>
+</body>
+</html>
