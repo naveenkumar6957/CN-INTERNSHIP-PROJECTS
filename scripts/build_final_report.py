@@ -9,9 +9,10 @@ from pathlib import Path
 import subprocess
 
 from docx import Document
-from docx.shared import Pt, RGBColor
+from docx.shared import Inches, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parent.parent
+ART_DIR = Path(r"C:\Users\HP\.gemini\antigravity\brain\9de2071f-7329-4757-8fd4-e282c8e45498")
 
 
 def _add_table(doc: Document, headers: list[str], rows: list[list[str]]) -> None:
@@ -185,12 +186,27 @@ def main() -> None:
 
     # 08 Screenshots, Git history, risks, security/privacy controls, conclusion, originality
     doc.add_heading("08. Screenshots, Git History, Risks, Security & Originality Declaration", level=1)
+    doc.add_heading("Captured UI Screenshots (Light & Dark Themes)", level=2)
+    screenshot_specs = [
+        ("Screenshot 1 — Sign In (Light Theme)", "ui_login_light.png"),
+        ("Screenshot 2 — Sign In (Dark Theme)", "ui_login_dark.png"),
+        ("Screenshot 3 — Participant 60s QR Pass (Light Theme)", "ui_participant_light.png"),
+        ("Screenshot 4 — Volunteer Check-In Kiosk (Light Theme)", "ui_kiosk_light.png"),
+        ("Screenshot 5 — Organizer Live Dashboard (Light Theme)", "ui_organizer_light.png"),
+        ("Screenshot 6 — Organizer Live Dashboard (Dark Theme)", "ui_organizer_dark.png"),
+        ("Screenshot 7 — Audit Log (Dark Theme)", "ui_audit_dark.png"),
+        ("Screenshot 8 — Safe Error Page (Dark Theme)", "ui_error_dark.png"),
+    ]
+    for caption, fname in screenshot_specs:
+        fpath = ART_DIR / fname
+        if fpath.exists():
+            p_cap = doc.add_paragraph(caption)
+            p_cap.runs[0].bold = True
+            doc.add_picture(str(fpath), width=Inches(5.8))
+        else:
+            doc.add_paragraph(f"[PENDING: Insert {caption}]")
     doc.add_paragraph(
-        "Screenshots:\n"
-        "• [PENDING: Insert Screenshot 1 — Participant Boarding Pass with 60s QR countdown ring]\n"
-        "• [PENDING: Insert Screenshot 2 — Volunteer Kiosk showing BOARDED / DENIED stamp]\n"
-        "• [PENDING: Insert Screenshot 3 — Two-browser Organizer Flight Control live dashboard + Audit Log]\n"
-        "• [PENDING: Insert Screenshot 4 — Disconnected / Stale warning state]"
+        "[PENDING: Insert live two-browser Disconnected/Stale banner screenshot captured during mentor demo if requested.]"
     )
 
     git_res = subprocess.run(

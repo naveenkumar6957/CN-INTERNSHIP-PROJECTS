@@ -1,213 +1,328 @@
 {% extends "base.html" %}
-{% block title %}Flight Control Dashboard | {{ app_title }}{% endblock %}
+{% block title %}Dashboard | {{ app_title }}{% endblock %}
 
 {% block content %}
 <div id="organizer-dashboard" data-poll-ms="{{ poll_interval_ms }}">
-  <div id="live-status-bar" class="live-bar" role="status" aria-live="polite">
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;">
-      <span id="live-status-badge" class="badge badge-green mono">&#9679; LIVE SYNC (2s)</span>
-      <span id="last-update-label" class="mono" style="font-size:0.84rem;">
-        Last successful update: {{ summary.server_utc[11:19] }} UTC
-      </span>
+  {% set total_cap = summary.totals.total_capacity or 0 %}
+  {% set total_boarded = summary.totals.total_boarded or 0 %}
+  {% set overall_pct = ((total_boarded * 100) // total_cap) if total_cap > 0 else 0 %}
+
+  <!-- Hero Greeting + Outer Circular Progress Ring -->
+  <div class="hero-row">
+    <div>
+      <h1 class="hero-title">Today's sessions</h1>
+      <p class="hero-subtitle">Live workshop attendance &middot; {{ summary.totals.sessions_count }} active gates</p>
     </div>
-    <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
-      <span id="stale-warning-text" class="mono" style="font-size:0.82rem;color:var(--red);" hidden></span>
-      <button id="poll-retry-btn" type="button" class="btn btn-outline btn-sm">Sync Now</button>
+
+    <div class="ring-widget ring-outside" aria-label="Overall attendance percentage">
+      <div class="ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 82 82" aria-hidden="true">
+          <circle class="ring-track" cx="41" cy="41" r="34"></circle>
+          <circle id="hero-ring-fill"
+                  class="ring-fill"
+                  cx="41" cy="41" r="34"
+                  data-ring-ratio="{{ (total_boarded / total_cap) if total_cap > 0 else 0 }}"></circle>
+        </svg>
+        <div class="ring-center-text num-tabular">
+          <span id="hero-pct-val" class="ring-pct" data-suffix="%" data-value="{{ overall_pct }}">{{ overall_pct }}%</span>
+          <span class="ring-caption">Overall</span>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- Aggregate Split-Flap Totals -->
-  <section class="panel" style="margin-bottom:1.25rem;" aria-label="Overall Workshop Attendance">
-    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1.25rem;">
-      <div>
-        <h1 class="gate-heading" style="font-size:1.85rem;color:var(--amber);">
-          Flight Control // Live Workshop Attendance
-        </h1>
-        <p style="margin:0.2rem 0 0;font-size:0.88rem;color:var(--muted);">
-          Real-time summary reconciled against unique stored check-ins.
-        </p>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:1.25rem;align-items:center;">
+  <!-- Disconnected / Stale Warning Card (auto-shown if polling fails) -->
+  <section id="disconnected-banner" class="glass-stack" hidden style="margin-bottom:1.25rem;" role="alert">
+    <div class="glass-card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.25rem;">
+      <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+        <img src="{{ url_for('static', filename='img/mascot-disconnected.png') }}"
+             alt="Disconnected network illustration"
+             class="mascot-img gentle-shake"
+             style="width:88px;height:88px;">
         <div>
-          <div class="mono" style="font-size:0.72rem;color:var(--muted);">TOTAL BOARDED</div>
-          <div id="total-boarded-flap" class="flap-group">
-            <span class="flap-digit mono">{{ '%02d'|format(summary.totals.total_boarded) }}</span>
-          </div>
-        </div>
-        <div>
-          <div class="mono" style="font-size:0.72rem;color:var(--muted);">TOTAL CAPACITY</div>
-          <div id="total-cap-flap" class="flap-group">
-            <span class="flap-digit mono">{{ '%02d'|format(summary.totals.total_capacity) }}</span>
-          </div>
-        </div>
-        <div>
-          <div class="mono" style="font-size:0.72rem;color:var(--muted);">SEATS OPEN</div>
-          <div id="total-rem-flap" class="flap-group">
-            <span class="flap-digit mono" style="color:var(--green);">{{ '%02d'|format(summary.totals.total_remaining) }}</span>
-          </div>
+          <span class="status-pill pill-red">Connection paused</span>
+          <h2 class="card-title" style="font-size:1.3rem;margin-top:0.35rem;">Live updates are temporarily stale</h2>
+          <p id="stale-age-text" class="card-desc" style="margin-top:0.2rem;">Reconnecting automatically...</p>
         </div>
       </div>
+      <button id="poll-retry-btn" type="button" class="btn-pill btn-black">Retry sync</button>
     </div>
   </section>
 
-  <!-- Server-Side Search & Filters -->
-  <section class="panel" style="margin-bottom:1.25rem;" aria-label="Server-side Session and Attendee Filters">
-    <form method="GET" action="{{ url_for('organizer.dashboard') }}" style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:flex-end;">
-      <div style="flex:1;min-width:190px;">
-        <label class="form-label" for="session_id">Gate / Session</label>
-        <select id="session_id" name="session_id" class="form-control mono">
-          <option value="">All Gates</option>
+  <!-- Top Row: Stacked Layered Summary Card + Rounded Gate/Session Strip -->
+  <div class="dashboard-grid" style="margin-bottom:1.5rem;align-items:start;">
+    <!-- Stacked Layered Frosted Card -->
+    <section class="glass-stack" aria-label="Overall attendance overview">
+      <div class="glass-stack-top">
+        <div style="display:flex;align-items:center;gap:0.55rem;">
+          <div class="ring-wrap sm">
+            <svg class="ring-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <circle class="ring-track" cx="12" cy="12" r="9"></circle>
+              <circle id="stack-ring-fill"
+                      class="ring-fill"
+                      cx="12" cy="12" r="9"
+                      data-ring-ratio="{{ (total_boarded / total_cap) if total_cap > 0 else 0 }}"></circle>
+            </svg>
+          </div>
+          <span>Overall attendance</span>
+        </div>
+        <span id="stack-pct-val" class="num-tabular" data-suffix="%" data-value="{{ overall_pct }}">{{ overall_pct }}%</span>
+      </div>
+
+      <div class="glass-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.8rem;">
+          <span id="live-status-badge" class="status-pill pill-green">Live &middot; 2s sync</span>
+          <span id="last-update-label" class="status-pill pill-neutral num-tabular">
+            Last updated {{ summary.server_utc[11:19] }} UTC
+          </span>
+        </div>
+
+        <h2 class="card-title">Live gate check-in summary</h2>
+        <p class="card-desc">Counts update every 2 seconds directly from unique verified check-ins.</p>
+
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.75rem;margin-top:1.25rem;">
+          <div style="padding:0.85rem;border-radius:18px;background:var(--glass-sub);">
+            <div style="font-size:0.78rem;color:var(--text-card-muted);font-weight:600;">Checked in</div>
+            <div id="total-boarded-num" class="num-tabular" data-value="{{ total_boarded }}" style="font-size:1.6rem;font-weight:800;">{{ total_boarded }}</div>
+          </div>
+          <div style="padding:0.85rem;border-radius:18px;background:var(--glass-sub);">
+            <div style="font-size:0.78rem;color:var(--text-card-muted);font-weight:600;">Total seats</div>
+            <div id="total-cap-num" class="num-tabular" data-value="{{ total_cap }}" style="font-size:1.6rem;font-weight:800;">{{ total_cap }}</div>
+          </div>
+          <div style="padding:0.85rem;border-radius:18px;background:var(--glass-sub);">
+            <div style="font-size:0.78rem;color:var(--text-card-muted);font-weight:600;">Seats open</div>
+            <div id="total-rem-num" class="num-tabular" data-value="{{ summary.totals.total_remaining }}" style="font-size:1.6rem;font-weight:800;color:var(--accent-blue);">{{ summary.totals.total_remaining }}</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-top:1.25rem;">
+          <a href="{{ url_for('kiosk.index') }}" class="btn-pill btn-black">Open check-in kiosk</a>
+          <a href="{{ url_for('organizer.sessions') }}" class="btn-pill btn-soft">Manage sessions</a>
+        </div>
+      </div>
+
+      <div class="glass-stack-bottom">
+        <span>Next up &middot; <strong>Audit trail &amp; pass controls</strong></span>
+        <a href="{{ url_for('organizer.audit') }}" class="btn-pill btn-soft btn-sm">View audit log</a>
+      </div>
+    </section>
+
+    <!-- Rounded Gate Strip + Clean Server-Side Filters -->
+    <div style="display:flex;flex-direction:column;gap:1.25rem;">
+      <section class="gate-strip-panel" aria-label="Workshop gates strip">
+        <div class="gate-strip-header">
+          <span>Workshop gates</span>
+          <span style="opacity:0.78;">Quick filter</span>
+        </div>
+        <div class="gate-strip-items">
+          <a href="{{ url_for('organizer.dashboard') }}"
+             class="gate-strip-pill {% if not selected_session_id %}active{% endif %}">
+            <span style="font-size:0.76rem;opacity:0.7;">All</span>
+            <strong class="num-tabular" style="font-size:1.05rem;">{{ all_sessions|length }}</strong>
+            <span class="gate-strip-dot"></span>
+          </a>
           {% for s in all_sessions %}
-            <option value="{{ s.id }}" {% if selected_session_id == s.id %}selected{% endif %}>
-              Gate {{ s.gate_label }} // {{ s.code }} ({{ s.status }})
-            </option>
+            <a href="{{ url_for('organizer.dashboard', session_id=s.id) }}"
+               class="gate-strip-pill {% if selected_session_id == s.id %}active{% endif %}">
+              <span style="font-size:0.76rem;opacity:0.75;">Gate {{ s.gate_label }}</span>
+              <strong class="num-tabular" style="font-size:1.05rem;">{{ s.code }}</strong>
+              <span class="gate-strip-dot"></span>
+            </a>
           {% endfor %}
-        </select>
-      </div>
-      <div style="min-width:160px;">
-        <label class="form-label" for="status">Gate Status</label>
-        <select id="status" name="status" class="form-control mono">
-          <option value="">All Statuses</option>
-          {% for st in ['OPEN', 'DRAFT', 'CLOSED'] %}
-            <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>{{ st }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div style="flex:2;min-width:210px;">
-        <label class="form-label" for="q">Search Participant / ID / Check-In</label>
-        <input id="q" name="q" type="text" class="form-control mono" value="{{ search_query }}" placeholder="Ananya, STU-2026-041, CHK-...">
-      </div>
-      <div style="display:flex;gap:0.5rem;">
-        <button type="submit" class="btn btn-amber">Apply Filters</button>
-        <a href="{{ url_for('organizer.dashboard') }}" class="btn btn-outline">Reset</a>
-      </div>
-    </form>
-  </section>
+        </div>
+      </section>
 
-  <!-- Per-Session Gate Cards + Live Seat Maps -->
-  <section class="grid-2" style="margin-bottom:1.25rem;" aria-label="Per-Gate Seat Maps">
+      <section class="glass-stack" aria-label="Search and filter attendees">
+        <div class="glass-card">
+          <div class="card-eyebrow">Search &amp; filters</div>
+          <form method="GET" action="{{ url_for('organizer.dashboard') }}" style="display:grid;gap:0.75rem;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0.65rem;">
+              <div>
+                <label class="field-label" for="session_id">Session</label>
+                <select id="session_id" name="session_id" class="field-control">
+                  <option value="">All sessions</option>
+                  {% for s in all_sessions %}
+                    <option value="{{ s.id }}" {% if selected_session_id == s.id %}selected{% endif %}>
+                      Gate {{ s.gate_label }} &middot; {{ s.code }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="status">Status</label>
+                <select id="status" name="status" class="field-control">
+                  <option value="">All statuses</option>
+                  {% for st in ['OPEN', 'DRAFT', 'CLOSED'] %}
+                    <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>{{ st|title }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="q">Find participant or check-in ID</label>
+              <input id="q" name="q" type="text" class="field-control" value="{{ search_query }}" placeholder="Search by name, campus ID, or CHK-...">
+            </div>
+            <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+              <button type="submit" class="btn-pill btn-black">Apply filters</button>
+              <a href="{{ url_for('organizer.dashboard') }}" class="btn-pill btn-soft">Reset</a>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Per-Session Attendance Rings + Soft Dot Seat Maps -->
+  <section class="dashboard-grid" style="margin-bottom:1.5rem;" aria-label="Session progress cards">
     {% for s in summary.sessions %}
-      <article class="panel">
-        <div class="panel-header">
+      {% set sess_pct = ((s.checked_in_count * 100) // s.max_seats) if s.max_seats > 0 else 0 %}
+      <article class="glass-stack">
+        <div class="glass-card" style="height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:1rem;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;">
+            <div>
+              <div class="card-eyebrow">Gate {{ s.gate_label }} &middot; {{ s.code }}</div>
+              <h2 class="card-title" style="font-size:1.28rem;">{{ s.title }}</h2>
+              <div style="margin-top:0.5rem;">
+                {% if s.status == 'OPEN' %}
+                  <span class="status-pill pill-green">Open</span>
+                {% else %}
+                  <span class="status-pill pill-red">{{ s.status|title }}</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Thin Circular Progress Ring per Session -->
+            <div class="ring-wrap md">
+              <svg class="ring-svg" viewBox="0 0 64 64" aria-hidden="true">
+                <circle class="ring-track" cx="32" cy="32" r="27"></circle>
+                <circle id="sess-ring-{{ s.id }}"
+                        class="ring-fill"
+                        cx="32" cy="32" r="27"
+                        data-ring-ratio="{{ (s.checked_in_count / s.max_seats) if s.max_seats > 0 else 0 }}"></circle>
+              </svg>
+              <div class="ring-center-text num-tabular">
+                <span id="sess-pct-{{ s.id }}" class="ring-pct" style="font-size:0.9rem;" data-suffix="%" data-value="{{ sess_pct }}">{{ sess_pct }}%</span>
+              </div>
+            </div>
+          </div>
+
           <div>
-            <div class="mono" style="font-size:0.78rem;color:var(--amber);">GATE {{ s.gate_label }} // {{ s.code }}</div>
-            <h2 class="gate-heading" style="font-size:1.35rem;">{{ s.title }}</h2>
-          </div>
-          {% if s.status == 'OPEN' %}
-            <span class="badge badge-green mono">&#9679; OPEN</span>
-          {% else %}
-            <span class="badge badge-red mono">&#9632; {{ s.status }}</span>
-          {% endif %}
-        </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.86rem;color:var(--text-card-muted);">
+              <span class="num-tabular"><strong id="sess-boarded-{{ s.id }}" data-value="{{ s.checked_in_count }}" style="color:var(--text-card);">{{ s.checked_in_count }}</strong> of {{ s.max_seats }} seats filled</span>
+              <span id="rem-label-{{ s.id }}">{% if s.is_full %}Session full{% else %}{{ s.remaining_seats }} seats open{% endif %}</span>
+            </div>
 
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;">
-          <div style="display:flex;align-items:center;gap:0.5rem;">
-            <div id="flap-boarded-{{ s.id }}" class="flap-group">
-              <span class="flap-digit mono">{{ '%02d'|format(s.checked_in_count) }}</span>
-            </div>
-            <span class="mono" style="color:var(--muted);font-size:1.1rem;">/</span>
-            <div id="flap-cap-{{ s.id }}" class="flap-group">
-              <span class="flap-digit mono">{{ '%02d'|format(s.max_seats) }}</span>
+            <!-- Soft Dot Seat Map -->
+            <div id="seat-map-{{ s.id }}" class="seat-dots" aria-label="Seat occupancy dots for {{ s.code }}">
+              {% for seat in range(1, s.max_seats + 1) %}
+                <span class="seat-dot {% if seat in s.occupied_seats %}occupied{% endif %}"
+                      title="Seat #{{ seat }} &middot; {% if seat in s.occupied_seats %}Checked in{% else %}Open{% endif %}"
+                      aria-label="Seat #{{ seat }} {% if seat in s.occupied_seats %}Checked in{% else %}Open{% endif %}"></span>
+              {% endfor %}
             </div>
           </div>
-          <div id="rem-label-{{ s.id }}" class="mono" style="font-size:0.84rem;color:var(--muted);">
-            {% if s.is_full %}FULL (0 left){% else %}{{ s.remaining_seats }} seats remaining{% endif %}
-          </div>
-        </div>
-
-        <div class="mono" style="margin-top:0.85rem;font-size:0.74rem;color:var(--muted);">
-          SEAT MAP ({{ s.registered_count }} registered)
-        </div>
-        <div id="seat-map-{{ s.id }}" class="seat-map">
-          {% for seat in range(1, s.max_seats + 1) %}
-            <div class="seat-cell mono {% if seat in s.occupied_seats %}occupied{% endif %}">
-              {{ '%02d'|format(seat) }}
-            </div>
-          {% endfor %}
         </div>
       </article>
     {% else %}
-      <div class="panel">No workshop sessions match the selected filters.</div>
+      <article class="glass-stack" style="grid-column:1/-1;">
+        <div class="glass-card" style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:2rem;">
+          <img src="{{ url_for('static', filename='img/mascot-empty.png') }}" alt="" class="mascot-img" style="width:140px;height:140px;margin-bottom:0.75rem;">
+          <h2 class="card-title" style="font-size:1.3rem;">No sessions match your filters</h2>
+          <p class="card-desc">Try resetting your filter selection to view all active workshop gates.</p>
+        </div>
+      </article>
     {% endfor %}
   </section>
 
-  <!-- Recent Check-ins Table -->
-  <section class="panel" style="margin-bottom:1.25rem;" aria-labelledby="recent-checkins-heading">
-    <div class="panel-header">
-      <h2 id="recent-checkins-heading" class="gate-heading" style="font-size:1.4rem;">Recent Verified Check-Ins</h2>
-      <span class="badge badge-muted mono">RECONCILED</span>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Check-In Time</th>
-            <th>Check-In ID</th>
-            <th>Participant</th>
-            <th>Gate</th>
-            <th>Seat</th>
-            <th>Checker</th>
-          </tr>
-        </thead>
-        <tbody id="recent-checkins-body">
-          {% for r in summary.recent_checkins %}
-            <tr>
-              <td class="mono">{{ r.checked_in_at[11:19] }} UTC</td>
-              <td class="mono">{{ r.public_id }}</td>
-              <td><strong>{{ r.participant_name }}</strong> <span class="mono" style="color:var(--muted);">({{ r.participant_campus_code }})</span></td>
-              <td class="mono">Gate {{ r.gate_label }} // {{ r.session_code }}</td>
-              <td class="mono">#{{ r.seat_number }}</td>
-              <td class="mono">{{ r.checked_in_by }}</td>
-            </tr>
-          {% else %}
-            <tr>
-              <td colspan="6" class="mono" style="color:var(--muted);text-align:center;">No check-in records match current filters.</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
+  <!-- Recent Check-ins + Active Passes -->
+  <div class="dashboard-grid">
+    <section class="glass-stack" style="grid-column:1/-1;" aria-labelledby="recent-checkins-heading">
+      <div class="glass-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.9rem;">
+          <div>
+            <div class="card-eyebrow">Verified arrivals</div>
+            <h2 id="recent-checkins-heading" class="card-title" style="font-size:1.35rem;">Recent check-ins</h2>
+          </div>
+          <span class="status-pill pill-blue">Reconciled</span>
+        </div>
 
-  <!-- Active Unrevoked Passes (Organizer Emergency Revocation Control) -->
-  <section class="panel" aria-labelledby="active-passes-heading">
-    <div class="panel-header">
-      <h2 id="active-passes-heading" class="gate-heading" style="font-size:1.35rem;">Active 60s Boarding Passes</h2>
-      <span class="badge badge-amber mono">REVOCABLE</span>
-    </div>
-    <div class="table-wrap">
-      <table class="mono">
-        <thead>
-          <tr>
-            <th>Pass ID</th>
-            <th>Participant</th>
-            <th>Session</th>
-            <th>Expires (UTC)</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for code in active_codes %}
-            <tr>
-              <td>{{ code.public_id }}</td>
-              <td>{{ code.participant.display_name }} ({{ code.participant.campus_code }})</td>
-              <td>Gate {{ code.session.gate_label }} // {{ code.session.code }}</td>
-              <td>{{ code.expires_at.strftime('%H:%M:%S UTC') }}</td>
-              <td>
-                <form method="POST" action="{{ url_for('organizer.revoke_code', code_id=code.id) }}" style="margin:0;">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button type="submit" class="btn btn-danger btn-sm">Revoke</button>
-                </form>
-              </td>
-            </tr>
-          {% else %}
-            <tr>
-              <td colspan="5" style="color:var(--muted);text-align:center;">No unrevoked passes currently active.</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
+        <div id="recent-empty-state" {% if summary.recent_checkins %}hidden{% endif %} style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:1.5rem 0;">
+          <img src="{{ url_for('static', filename='img/mascot-empty.png') }}" alt="" class="mascot-img" style="width:130px;height:130px;margin-bottom:0.65rem;">
+          <div style="font-weight:700;">No check-ins found</div>
+          <div style="font-size:0.88rem;color:var(--text-card-muted);">Check-ins matching your current filter will appear here live.</div>
+        </div>
+
+        <div id="recent-table-wrap" class="table-scroll" {% if not summary.recent_checkins %}hidden{% endif %}>
+          <table class="clean-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Participant</th>
+                <th>Session</th>
+                <th>Seat</th>
+                <th>Checked by</th>
+              </tr>
+            </thead>
+            <tbody id="recent-checkins-body">
+              {% for r in summary.recent_checkins %}
+                <tr>
+                  <td class="num-tabular">{{ r.checked_in_at[11:19] }} UTC</td>
+                  <td><strong>{{ r.participant_name }}</strong> <span style="color:var(--text-card-muted);">({{ r.participant_campus_code }})</span></td>
+                  <td>Gate {{ r.gate_label }} &middot; {{ r.session_code }}</td>
+                  <td class="num-tabular">#{{ r.seat_number }}</td>
+                  <td>{{ r.checked_in_by }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="glass-stack" style="grid-column:1/-1;" aria-labelledby="active-passes-heading">
+      <div class="glass-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.9rem;">
+          <div>
+            <div class="card-eyebrow">Security controls</div>
+            <h2 id="active-passes-heading" class="card-title" style="font-size:1.35rem;">Active 60-second passes</h2>
+          </div>
+          <span class="status-pill pill-amber">Revocable</span>
+        </div>
+        <div class="table-scroll">
+          <table class="clean-table num-tabular">
+            <thead>
+              <tr>
+                <th>Pass ID</th>
+                <th>Participant</th>
+                <th>Session</th>
+                <th>Expires</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for code in active_codes %}
+                <tr>
+                  <td>{{ code.public_id }}</td>
+                  <td>{{ code.participant.display_name }} ({{ code.participant.campus_code }})</td>
+                  <td>Gate {{ code.session.gate_label }} &middot; {{ code.session.code }}</td>
+                  <td>{{ code.expires_at.strftime('%H:%M:%S UTC') }}</td>
+                  <td>
+                    <form method="POST" action="{{ url_for('organizer.revoke_code', code_id=code.id) }}" style="margin:0;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn-pill btn-soft btn-sm" style="color:var(--err-red);">Revoke</button>
+                    </form>
+                  </td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="5" style="text-align:center;color:var(--text-card-muted);">No active passes waiting to be scanned right now.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
 </div>
 {% endblock %}
