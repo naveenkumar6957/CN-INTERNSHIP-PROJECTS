@@ -1,83 +1,101 @@
 {% extends "base.html" %}
-{% block title %}Volunteer Gate Kiosk | {{ app_title }}{% endblock %}
+{% block title %}Check-in kiosk | {{ app_title }}{% endblock %}
 
 {% block content %}
-<div class="live-bar">
+<div class="hero-row">
   <div>
-    <h1 class="gate-heading" style="font-size:1.75rem;color:var(--amber);">
-      Gate Checker Kiosk
-    </h1>
-    <span class="mono" style="font-size:0.82rem;color:var(--muted);">
-      Checker: {{ current_user.display_name }} ({{ current_user.campus_code }})
-    </span>
+    <h1 class="hero-title">Check-in kiosk</h1>
+    <p class="hero-subtitle">Checker: {{ current_user.display_name }} &middot; {{ current_user.campus_code }}</p>
   </div>
-  <span class="badge badge-green mono">&#9679; ATOMIC SEAT LOCK READY</span>
+  <span class="status-pill pill-green">Seat lock active</span>
 </div>
 
-<div class="grid-2" style="align-items:start;">
-  <section class="panel" aria-labelledby="kiosk-scan-heading">
-    <div class="panel-header">
-      <h2 id="kiosk-scan-heading" class="gate-heading" style="font-size:1.45rem;">Verify Boarding Pass</h2>
-      <span class="badge badge-amber mono">60s SERVER TIME</span>
+<div class="dashboard-grid" style="align-items:start;">
+  <!-- Left: Large Single Code Input + Gate Selector -->
+  <section class="glass-stack" aria-labelledby="kiosk-scan-heading">
+    <div class="glass-stack-top">
+      <span>Door scanner</span>
+      <span class="status-pill pill-blue">60s server check</span>
     </div>
 
-    <form id="kiosk-checkin-form" method="POST" action="{{ url_for('kiosk.index') }}" novalidate>
-      {{ form.hidden_tag() }}
-      <div class="form-group">
-        {{ form.session_id.label(class="form-label") }}
-        {{ form.session_id(class="form-control mono") }}
-      </div>
+    <div class="glass-card">
+      <div class="card-eyebrow">Enter or scan pass</div>
+      <h2 id="kiosk-scan-heading" class="card-title" style="margin-bottom:1.1rem;">Verify participant code</h2>
 
-      <div class="form-group">
-        {{ form.code.label(class="form-label") }}
-        {{ form.code(class="form-control mono", placeholder="Enter 6-char code (e.g. K7M-9P2)", style="font-size:1.35rem;letter-spacing:0.15em;text-transform:uppercase;", autocomplete="off") }}
-      </div>
+      <form id="kiosk-checkin-form" method="POST" action="{{ url_for('kiosk.index') }}" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="field-group">
+          <label class="field-label" for="{{ form.session_id.id }}">Workshop session</label>
+          {{ form.session_id(class="field-control") }}
+        </div>
 
-      <div style="display:flex;flex-wrap:wrap;gap:0.65rem;">
-        <button id="kiosk-submit-btn" type="submit" class="btn btn-amber gate-heading" style="font-size:1.05rem;flex:2;">
-          Verify &amp; Board &rarr;
-        </button>
-        <button id="kiosk-cam-btn" type="button" class="btn btn-outline" style="flex:1;">
-          Use Camera Scanner (QR)
-        </button>
-      </div>
-    </form>
+        <div class="field-group">
+          <label class="field-label" for="{{ form.code.id }}">Pass code</label>
+          {{ form.code(class="field-control kiosk-code-input", placeholder="K7M-9P2", autocomplete="off") }}
+        </div>
 
-    <div id="kiosk-cam-container" hidden style="margin-top:1rem;">
-      <video id="kiosk-video" playsinline muted style="width:100%;max-height:240px;border-radius:8px;border:1px solid var(--navy-border);background:#000;"></video>
-      <div id="kiosk-cam-status" class="mono" style="font-size:0.78rem;color:var(--muted);margin-top:0.35rem;"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.65rem;margin-top:1.15rem;">
+          <button id="kiosk-submit-btn" type="submit" class="btn-pill btn-black" style="flex:2;min-width:170px;">
+            Verify &amp; check in
+          </button>
+          <button id="kiosk-cam-btn" type="button" class="btn-pill btn-soft" style="flex:1;min-width:140px;">
+            Scan with camera
+          </button>
+        </div>
+      </form>
+
+      <div id="kiosk-cam-container" hidden style="margin-top:1rem;">
+        <video id="kiosk-video" playsinline muted style="width:100%;max-height:240px;border-radius:18px;background:#0f172a;"></video>
+        <div id="kiosk-cam-status" style="font-size:0.84rem;color:var(--text-card-muted);margin-top:0.45rem;"></div>
+      </div>
     </div>
   </section>
 
-  <section class="panel" aria-labelledby="kiosk-decision-heading">
-    <div class="panel-header">
-      <h2 id="kiosk-decision-heading" class="gate-heading" style="font-size:1.45rem;">Gate Decision Stamp</h2>
-      <span class="badge badge-muted mono">IDEMPOTENT</span>
+  <!-- Right: Animated Mascot Result Card -->
+  <section class="glass-stack" aria-labelledby="kiosk-decision-heading">
+    <div class="glass-stack-top">
+      <span>Check-in result</span>
+      <span class="status-pill pill-neutral">Idempotent</span>
     </div>
 
-    <div id="kiosk-result-box" class="stamp-box" aria-live="polite">
-      {% if outcome %}
-        {% if outcome.status_code == 'BOARDED' %}
-          <div class="stamp-boarded gate-heading">&#10003; BOARDED</div>
-        {% elif outcome.status_code == 'ALREADY_CHECKED_IN' %}
-          <div class="stamp-already gate-heading">! ALREADY CHECKED IN</div>
+    <div class="glass-card" style="min-height:310px;display:flex;align-items:center;justify-content:center;">
+      <div id="kiosk-result-box" aria-live="polite" style="width:100%;">
+        {% if outcome %}
+          {% set is_ok = outcome.status_code == 'BOARDED' %}
+          {% set is_dup = outcome.status_code == 'ALREADY_CHECKED_IN' %}
+          {% set is_exp = outcome.status_code == 'DENIED_EXPIRED' %}
+          <div class="{% if is_ok or is_dup %}mascot-bounce{% else %}gentle-shake{% endif %}"
+               style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:0.65rem;">
+            {% if is_ok %}
+              <img src="{{ url_for('static', filename='img/mascot-success.png') }}" alt="" class="mascot-img" style="width:128px;height:128px;">
+              <span class="status-pill pill-green">Checked in!</span>
+            {% elif is_dup %}
+              <img src="{{ url_for('static', filename='img/mascot-already.png') }}" alt="" class="mascot-img" style="width:128px;height:128px;">
+              <span class="status-pill pill-amber">Already checked in</span>
+            {% elif is_exp %}
+              <img src="{{ url_for('static', filename='img/mascot-expired.png') }}" alt="" class="mascot-img" style="width:128px;height:128px;">
+              <span class="status-pill pill-red">Code expired</span>
+            {% else %}
+              <img src="{{ url_for('static', filename='img/mascot-error.png') }}" alt="" class="mascot-img" style="width:128px;height:128px;">
+              <span class="status-pill pill-red">Check-in denied</span>
+            {% endif %}
+            <p style="margin:0;font-weight:600;">{{ outcome.message }}</p>
+            <div class="num-tabular" style="font-size:0.86rem;color:var(--text-card-muted);">
+              {% if outcome.participant_name %}<div><strong>{{ outcome.participant_name }}</strong> ({{ outcome.participant_campus_code }})</div>{% endif %}
+              {% if outcome.seat_number %}<div>Seat #{{ outcome.seat_number }} &bull; {{ outcome.session_code }}</div>{% endif %}
+              {% if outcome.checked_in_count is not none %}<div>Attendance: {{ outcome.checked_in_count }} of {{ outcome.max_seats }}</div>{% endif %}
+            </div>
+          </div>
         {% else %}
-          <div class="stamp-denied gate-heading">&#10005; DENIED</div>
+          <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:0.65rem;">
+            <img src="{{ url_for('static', filename='img/mascot-already.png') }}" alt="" class="mascot-img" style="width:118px;height:118px;opacity:0.9;">
+            <h3 id="kiosk-decision-heading" class="card-title" style="font-size:1.25rem;">Ready for the next pass</h3>
+            <p class="card-desc" style="max-width:340px;">
+              Valid codes check in immediately. Duplicate scans stay idempotent, and expired or full sessions are safely blocked.
+            </p>
+          </div>
         {% endif %}
-        <div>{{ outcome.message }}</div>
-        <div class="mono" style="font-size:0.82rem;color:var(--muted);">
-          {% if outcome.participant_name %}Passenger: {{ outcome.participant_name }} ({{ outcome.participant_campus_code }})<br>{% endif %}
-          {% if outcome.seat_number %}Seat: #{{ outcome.seat_number }}<br>{% endif %}
-          {% if outcome.checked_in_count is not none %}Gate Count: {{ outcome.checked_in_count }} / {{ outcome.max_seats }}{% endif %}
-        </div>
-      {% else %}
-        <div class="mono" style="color:var(--muted);">
-          Awaiting boarding pass verification...
-        </div>
-        <div style="font-size:0.85rem;color:var(--muted);">
-          Accepted scans stamp <strong style="color:var(--green);">BOARDED</strong>; repeats return <strong style="color:var(--amber);">ALREADY CHECKED IN</strong> with 0 extra count; expired, revoked, closed, or full gates return <strong style="color:var(--red);">DENIED</strong>.
-        </div>
-      {% endif %}
+      </div>
     </div>
   </section>
 </div>

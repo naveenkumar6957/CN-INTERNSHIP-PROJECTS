@@ -1,7 +1,7 @@
 # EventSync - Live Workshop Check-In
 
 > **SRS Reference:** Real-Time Web Application SRS — Brief 03 of 13 (SRS Version 2.0)  
-> **Theme:** Boarding Gate (`#0B1220` Navy, `#FFB000` Amber, `#F4F1EA` Ivory, `#2ECC71` Green, `#FF5A4E` Red)
+> **UI Style:** Frosted Atmospheric Glass (Light & Dark Themes) with original "Syncy" comic mascot illustrations
 
 EventSync is a multi-user, database-backed real-time workshop registration and check-in application built with **Flask**, **SQLAlchemy**, **Flask-Migrate**, **SQLite (WAL mode)**, **Flask-Login**, **Flask-WTF**, **qrcode**, and **vanilla JavaScript** (2-second JSON polling).
 

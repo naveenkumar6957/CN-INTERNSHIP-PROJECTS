@@ -1,24 +1,24 @@
 {% extends "base.html" %}
-{% block title %}{{ status_code }} // {{ heading }} | {{ app_title }}{% endblock %}
+{% block title %}{{ status_code }} · {{ heading }} | {{ app_title }}{% endblock %}
 
 {% block content %}
-<div style="max-width:600px;margin:2rem auto;">
-  <section class="panel" style="text-align:center;padding:2rem 1.5rem;">
-    <!-- Original SVG Gate Access Warning Shield -->
-    <svg width="64" height="64" viewBox="0 0 56 56" fill="none" aria-hidden="true" style="margin-bottom:0.75rem;">
-      <path d="M28 5L48 13V27C48 39 39.5 48.5 28 52C16.5 48.5 8 39 8 27V13L28 5Z" stroke="#FF5A4E" stroke-width="2.5" fill="rgba(255,90,78,0.14)"/>
-      <path d="M21 21L35 35M35 21L21 35" stroke="#FF5A4E" stroke-width="3" stroke-linecap="round"/>
-    </svg>
-
-    <h1 class="gate-heading" style="font-size:2.1rem;color:var(--red);">
-      {{ status_code }} // {{ heading }}
-    </h1>
-    <p style="color:var(--muted);max-width:440px;margin:0.75rem auto 1.25rem;">
-      {{ message }}
-    </p>
-    <a href="{{ url_for('auth.index') }}" class="btn btn-amber gate-heading">
-      &larr; Return to Assigned Terminal
-    </a>
+<div style="max-width:560px;margin:1.75rem auto;">
+  <section class="glass-stack">
+    <div class="glass-stack-top">
+      <span>EventSync</span>
+      <span class="status-pill pill-red num-tabular">Status {{ status_code }}</span>
+    </div>
+    <div class="glass-card" style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:2.25rem 1.5rem;">
+      <img src="{{ url_for('static', filename='img/mascot-error.png') }}"
+           alt="Helpful mascot beside a barrier sign"
+           class="mascot-img gentle-shake"
+           style="width:165px;height:auto;margin-bottom:1.1rem;">
+      <h1 class="card-title" style="font-size:1.75rem;">{{ status_code }} &middot; {{ heading }}</h1>
+      <p class="card-desc" style="max-width:400px;margin-bottom:1.35rem;">
+        {{ message }}
+      </p>
+      <a href="{{ url_for('auth.index') }}" class="btn-pill btn-black">Return to home</a>
+    </div>
   </section>
 </div>
 {% endblock %}
