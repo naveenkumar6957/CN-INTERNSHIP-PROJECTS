@@ -31,9 +31,9 @@ python -m venv .venv
 # 2. Install dependencies
 pip install -r requirements.txt
 
-# 3. Create environment file and generate strong random secrets
+# 3. Create environment file and generate strong random secrets + seed passwords
 Copy-Item .env.example .env
-python -c "import secrets; t=open('.env').read(); t=t.replace('replace-with-a-long-random-secret-key', secrets.token_hex(32)).replace('replace-with-a-separate-random-pepper', secrets.token_hex(32)); open('.env','w').write(t)"
+python -c "import secrets; t=open('.env').read(); t=t.replace('replace-with-a-long-random-secret-key', secrets.token_hex(32)).replace('replace-with-a-separate-random-pepper', secrets.token_hex(32)).replace('replace-with-organizer-seed-password', 'OrgPass123!').replace('replace-with-volunteer-seed-password', 'VolPass123!').replace('replace-with-participant-seed-password', 'PartPass123!'); open('.env','w').write(t)"
 
 # 4. Run database migrations and seed synthetic demo data
 flask db upgrade
@@ -44,6 +44,29 @@ python -m waitress --host=127.0.0.1 --port=5000 --threads=6 run:app
 ```
 
 Open `http://127.0.0.1:5000` in your browser.
+
+---
+
+## Deploying to Vercel (Zero-Config Entrypoint + Postgres)
+
+- **Entrypoint:** `pyproject.toml` sets `tool.vercel.entrypoint = "run:app"`, and `run.py` exposes top-level `app`.
+- **Static Files:** All CSS, JS, and mascot PNGs live under `public/static/` so Vercel CDN serves `/static/*` directly while Flask uses `static_folder="../public/static"`.
+- **Read-Only Filesystem Safe:** Flask `instance_path` and fallback SQLite use the OS temp directory (`/tmp` on Vercel) so the app never writes files into the project folder.
+- **Database:** Set `DATABASE_URL` in Vercel Project Settings (`postgres://...` and `postgresql://...` are automatically normalized to `postgresql+psycopg://...`).
+- **Required Production Environment Variables on Vercel:**
+  - `SECRET_KEY` (long random hex string)
+  - `CODE_PEPPER` (separate long random hex string)
+  - `DATABASE_URL` (Postgres connection URI)
+  - `FLASK_ENV=production` (hides the dev-only Demo Logins drawer)
+  - `SESSION_COOKIE_SECURE=1`
+  - `SEED_ORGANIZER_PASSWORD`, `SEED_VOLUNTEER_PASSWORD`, `SEED_PARTICIPANT_PASSWORD` (only needed when running `flask seed-demo`)
+
+After setting `DATABASE_URL` and seed passwords, initialize the Postgres schema once from your machine:
+
+```powershell
+flask db upgrade
+flask seed-demo
+```
 
 ---
 
@@ -76,6 +99,6 @@ Open `http://127.0.0.1:5000` in your browser.
 ## Project Structure
 - `eventsync/` — Flask app factory, config, SQLAlchemy models, RBAC/crypto helpers, transactional services, seed data, and blueprints.
 - `migrations/` — Alembic / Flask-Migrate schema migration history.
-- `templates/` & `static/` — "Boarding Gate" Jinja2 views, CSS animations, and vanilla JS polling/kiosk logic.
+- `templates/` & `public/static/` — Frosted light/dark Jinja2 views, CSS animations, vanilla JS polling/kiosk logic, and "Syncy" mascot illustrations.
 - `tests/` — Pytest integration, security, rollback, and live multi-threaded Waitress/WAL concurrency tests.
 - `docs/` — CP-1 Proposal, HTML/SVG wireframes, CP-2 Design, deployment guide, viva Q&A, rehearsal log, and final `.docx` report.

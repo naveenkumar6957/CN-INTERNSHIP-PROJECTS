@@ -333,6 +333,12 @@ def perform_checkin(
     try:
         if db.engine.dialect.name == "sqlite":
             db.session.execute(text("BEGIN IMMEDIATE"))
+        elif db.engine.dialect.name == "postgresql":
+            db.session.execute(
+                db.select(Capacity)
+                .where(Capacity.session_id == session_id)
+                .with_for_update()
+            ).scalar_one_or_none()
 
         now = utcnow()
         session = db.session.get(Session, session_id)

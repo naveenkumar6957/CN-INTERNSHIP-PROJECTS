@@ -1,10 +1,32 @@
 """Idempotent synthetic seed data for EventSync - Live Workshop Check-In (FR-08)."""
 
 from datetime import timedelta
+import os
+
+from flask import current_app
 
 from .extensions import db
 from .models import AuditEntry, Capacity, Checkin, Event, ParticipantCode, Registration, Session, User, utcnow
 from .security import generate_pass_code, hash_pass_code, next_public_id
+
+
+def _get_seed_passwords() -> tuple[str, str, str]:
+    """Read seed passwords from environment variables (test defaults allowed only in TESTING)."""
+    org_pw = os.environ.get("SEED_ORGANIZER_PASSWORD", "").strip()
+    vol_pw = os.environ.get("SEED_VOLUNTEER_PASSWORD", "").strip()
+    part_pw = os.environ.get("SEED_PARTICIPANT_PASSWORD", "").strip()
+
+    if current_app.config.get("TESTING"):
+        org_pw = org_pw or "OrgPass123!"
+        vol_pw = vol_pw or "VolPass123!"
+        part_pw = part_pw or "PartPass123!"
+
+    if not org_pw or not vol_pw or not part_pw:
+        raise RuntimeError(
+            "SEED_ORGANIZER_PASSWORD, SEED_VOLUNTEER_PASSWORD, and "
+            "SEED_PARTICIPANT_PASSWORD must be set in environment variables."
+        )
+    return org_pw, vol_pw, part_pw
 
 
 def seed_demo_data() -> dict:
@@ -14,16 +36,17 @@ def seed_demo_data() -> dict:
     """
     now = utcnow()
     created_users = 0
+    org_pw, vol_pw, part_pw = _get_seed_passwords()
 
     demo_accounts = [
-        ("USR-00001", "organizer@eventsync.local", "ORG-LEAD-01", "Meera Nair", "organizer", "OrgPass123!"),
-        ("USR-00002", "volunteer1@eventsync.local", "VOL-GATE-01", "Aarav Mehta", "volunteer", "VolPass123!"),
-        ("USR-00003", "volunteer2@eventsync.local", "VOL-GATE-02", "Rohan Verma", "volunteer", "VolPass123!"),
-        ("USR-00004", "ananya@eventsync.local", "STU-2026-041", "Ananya Rao", "participant", "PartPass123!"),
-        ("USR-00005", "kabir@eventsync.local", "STU-2026-042", "Kabir Sen", "participant", "PartPass123!"),
-        ("USR-00006", "diya@eventsync.local", "STU-2026-043", "Diya Menon", "participant", "PartPass123!"),
-        ("USR-00007", "vikram@eventsync.local", "STU-2026-044", "Vikram Joshi", "participant", "PartPass123!"),
-        ("USR-00008", "sana@eventsync.local", "STU-2026-045", "Sana Khan", "participant", "PartPass123!"),
+        ("USR-00001", "organizer@eventsync.local", "ORG-LEAD-01", "Meera Nair", "organizer", org_pw),
+        ("USR-00002", "volunteer1@eventsync.local", "VOL-GATE-01", "Aarav Mehta", "volunteer", vol_pw),
+        ("USR-00003", "volunteer2@eventsync.local", "VOL-GATE-02", "Rohan Verma", "volunteer", vol_pw),
+        ("USR-00004", "ananya@eventsync.local", "STU-2026-041", "Ananya Rao", "participant", part_pw),
+        ("USR-00005", "kabir@eventsync.local", "STU-2026-042", "Kabir Sen", "participant", part_pw),
+        ("USR-00006", "diya@eventsync.local", "STU-2026-043", "Diya Menon", "participant", part_pw),
+        ("USR-00007", "vikram@eventsync.local", "STU-2026-044", "Vikram Joshi", "participant", part_pw),
+        ("USR-00008", "sana@eventsync.local", "STU-2026-045", "Sana Khan", "participant", part_pw),
     ]
 
     users_by_code: dict[str, User] = {}

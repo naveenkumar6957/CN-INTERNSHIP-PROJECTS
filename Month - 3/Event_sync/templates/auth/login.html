@@ -67,7 +67,7 @@
         </div>
       </form>
 
-      {% if config.DEBUG or request.host.startswith('127.0.0.1') or request.host.startswith('localhost') %}
+      {% if show_demo_logins %}
         <details class="demo-drawer">
           <summary>Demo logins (development only) &rsaquo;</summary>
           <div class="table-scroll" style="margin-top:0.65rem;">

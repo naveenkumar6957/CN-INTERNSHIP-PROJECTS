@@ -3,13 +3,14 @@
 import logging
 import os
 from pathlib import Path
+import tempfile
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 from flask_wtf.csrf import CSRFError
 from sqlalchemy import event
 
-from .config import Config
+from .config import Config, build_engine_options, normalize_database_url
 from .extensions import csrf, db, login_manager, migrate
 from .models import User
 from .routes import api_bp, auth_bp, kiosk_bp, organizer_bp, participant_bp
@@ -39,11 +40,16 @@ def create_app(config_object=None) -> Flask:
     if config_object is None:
         load_dotenv()
 
+    instance_dir = Path(tempfile.gettempdir()) / "eventsync-instance"
+    instance_dir.mkdir(parents=True, exist_ok=True)
+
     app = Flask(
         __name__,
-        instance_relative_config=True,
+        instance_path=str(instance_dir),
+        instance_relative_config=False,
         template_folder="../templates",
-        static_folder="../static",
+        static_folder="../public/static",
+        static_url_path="/static",
     )
 
     if config_object is not None:
@@ -53,15 +59,21 @@ def create_app(config_object=None) -> Flask:
         # Re-read env vars after load_dotenv()
         app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", app.config.get("SECRET_KEY", ""))
         app.config["CODE_PEPPER"] = os.environ.get("CODE_PEPPER", app.config.get("CODE_PEPPER", ""))
-        if os.environ.get("DATABASE_URL"):
-            app.config["SQLALCHEMY_DATABASE_URI"] = os.environ["DATABASE_URL"]
+        raw_db = os.environ.get("DATABASE_URL", "")
+        if raw_db:
+            norm_db = normalize_database_url(raw_db)
+            app.config["SQLALCHEMY_DATABASE_URI"] = norm_db
+            app.config["SQLALCHEMY_ENGINE_OPTIONS"] = build_engine_options(norm_db)
+        is_vercel = bool(os.environ.get("VERCEL"))
+        app.config["SHOW_DEMO_LOGINS"] = (
+            os.environ.get("FLASK_ENV", "").strip().lower() == "development"
+            and not is_vercel
+        )
 
     if not app.config.get("SECRET_KEY") or not app.config.get("CODE_PEPPER"):
         raise RuntimeError(
             "SECRET_KEY and CODE_PEPPER must be set in environment variables or .env file."
         )
-
-    Path(app.instance_path).mkdir(parents=True, exist_ok=True)
 
     # Configure safe logging (never log secrets or passwords)
     if not app.logger.handlers:
@@ -106,6 +118,7 @@ def create_app(config_object=None) -> Flask:
             "app_title": "EventSync - Live Workshop Check-In",
             "poll_interval_ms": app.config.get("POLL_INTERVAL_MS", 2000),
             "pass_ttl_seconds": app.config.get("PASS_TTL_SECONDS", 60),
+            "show_demo_logins": app.config.get("SHOW_DEMO_LOGINS", False),
         }
 
     def _error_response(status_code: int, heading: str, message: str):
