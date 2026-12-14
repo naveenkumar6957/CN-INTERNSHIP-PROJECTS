@@ -480,3 +480,26 @@ def test_server_filters_audit_and_all_screens_render(app):
     # Filter summary for nonexistent query returns 0 recent check-ins
     empty_sum = o_client.get("/api/sessions/summary?q=NO_SUCH_STUDENT").get_json()
     assert empty_sum["recent_checkins"] == []
+
+
+def test_vercel_postgres_url_normalization_and_prod_flags(app, client):
+    """T-14: Postgres URLs normalize to psycopg, static serves from public/, demo logins hidden in prod."""
+    from eventsync.config import build_engine_options, normalize_database_url
+
+    assert normalize_database_url("postgres://u:p@host:5432/db") == "postgresql+psycopg://u:p@host:5432/db"
+    assert normalize_database_url("postgresql://u:p@host:5432/db") == "postgresql+psycopg://u:p@host:5432/db"
+    assert build_engine_options("postgresql+psycopg://u:p@host/db") == {"pool_pre_ping": True}
+
+    # Static assets served from public/static at /static/*
+    css_res = client.get("/static/css/eventsync.css")
+    assert css_res.status_code == 200
+
+    # Production config hides Demo logins drawer on /auth/login
+    login_html = client.get("/auth/login").data.decode("utf-8")
+    assert "Demo logins" not in login_html
+
+    # Development flag enables Demo logins drawer
+    app.config["SHOW_DEMO_LOGINS"] = True
+    dev_html = client.get("/auth/login").data.decode("utf-8")
+    assert "Demo logins" in dev_html
+

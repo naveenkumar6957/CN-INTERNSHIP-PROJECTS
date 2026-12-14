@@ -78,7 +78,9 @@ def build_qr_svg(payload: str) -> str:
 
 
 def next_public_id(prefix: str, model_cls) -> str:
-    """Generate predictable sequential human-readable IDs (FR-02)."""
+    """Generate predictable human-readable IDs (FR-02), collision-safe on Postgres."""
+    if db.engine.dialect.name == "postgresql":
+        return f"{prefix}-{secrets.token_hex(4).upper()}"
     max_id = db.session.query(db.func.coalesce(db.func.max(model_cls.id), 0)).scalar()
     return f"{prefix}-{int(max_id) + 1:05d}"
 
